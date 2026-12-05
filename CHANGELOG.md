@@ -6,18 +6,12 @@ project will use [Semantic Versioning](https://semver.org/) for the app
 (`MARKETING_VERSION`) and the pipeline (`pipeline/pyproject.toml`); the
 snapshot contract versions itself separately (`schema/snapshot.v1.json`).
 
-Nothing has been released yet. Entries describe what a user of the app, or a
-consumer of the published snapshot, would notice.
+Entries describe what a user of the app, or a consumer of the published
+snapshot, would notice.
 
 ## [Unreleased]
 
 ### Changed
-
-- iPhone app: Export favorites suggests the file name `favorites-backup.json`
-  (American spelling) instead of `favourites-backup.json`. The file's format
-  tag and JSON key are unchanged, and import never reads the file name, so a
-  backup saved by 1.0.1 or earlier under the old name still imports; a test
-  covers that. Ships in 1.0.2.
 
 - The second widening batch's rollback (DECISIONS 0067) was reverted before it went live: the site stays as Google last crawled it while Google's November core update rolls out. Re-read on 2026-12-05.
 
@@ -307,21 +301,6 @@ consumer of the published snapshot, would notice.
 
 ### Fixed
 
-- iPhone: the Up Next widget hides each show's title and episode line while
-  the iPhone is locked (StandBy, the Today view), and VoiceOver reads
-  "Hidden while locked" for those rows instead of the show (DECISIONS 0063).
-- iPhone: the two search fields turn autocorrection off, so what is typed
-  there is not learned by the keyboard or offered as a suggestion in other
-  apps.
-- iPhone: every link the app opens from its data is an https link. A
-  where-to-watch link recorded as plain HTTP opens as https on the same
-  host and path (44 of 1,371 on the 2026-11-14 snapshot), and one that is
-  not a web link, or whose "Watch on" label would name another site than it
-  opens, is left out. A file whose own links (credits, licenses, source
-  pages) are not web links is refused, and the last good data stays.
-- iPhone: the app's data request stays on one host.
-- The privacy policy now says the app keeps the Up Next widget's small file
-  whether or not the widget is added, which is what the app has always done.
 - Snapshot: network names, and the other LezWatch.TV category names, have
   their HTML entities decoded when the pipeline builds the snapshot, so the
   apps and the website show "A&E" and "Seed & Spark" rather than `A&amp;E`
@@ -350,29 +329,10 @@ consumer of the published snapshot, would notice.
   says "Top 50 matches" only when search held more matches back; exactly 50
   matches reads "50 matches". The "Showing the first 50 of …" note's total has
   a thousands separator. As on iPhone.
-- iPhone: show titles and character names lose the non-breaking space
-  LezWatch.TV's data ends some of them with, so the character screen no longer
-  asks "Does Eva  die?" with a gap before "die". 4 titles and 16 names on the
-  2026-11-15 snapshot.
 - Snapshot: show titles and character names are trimmed of leading and
   trailing spaces, including that non-breaking space, when the pipeline builds
   the snapshot, so the website and the Android app lose the gap too. It takes
   effect with the next nightly snapshot.
-- iPhone: a data refresh cancelled before it was answered, which can happen
-  when the screen it was pulled on goes away, no longer leaves "Refresh failed:
-  cancelled." under the data date. Nothing failed, so the line stays as it was.
-- iPhone: with a search and a filter both on, the count under "N filters on"
-  says "Top 50 matches" only when search held more matches back; exactly 50
-  matches now reads "50 matches".
-- iPhone: a character whose only listed actor has no name in LezWatch.TV's
-  data no longer shows a bare "Played by" line on the character screen; the
-  line is left out, as on Android. 17 characters on the 2026-11-14 snapshot.
-- iPhone: the "Showing the first 50 of …" note above a long Search result list
-  is drawn in the app's high-contrast gray instead of the system gray (about
-  3.4:1 on white, under WCAG AA), and its total has a thousands separator.
-- iPhone: while the catalog loads, Favorites shows the same labeled
-  "Loading catalog" spinner as Search, which VoiceOver can name, and if the
-  catalog cannot load it says so, as Search does, instead of spinning.
 
 - One slow LezWatch.TV response no longer costs the night's snapshot: a request
   that fails its three quick tries gets one more try 15 minutes later, once a
@@ -436,7 +396,7 @@ consumer of the published snapshot, would notice.
   under `set -u`. The workflow checks now reject that pattern in any
   `run:` step.
 
-## [1.0.2] - TBD
+## [1.0.2] - 2026-12-09
 
 The second update to Queer Frame for iPhone: version 1.0.2, build 3. Where
 a state law may require it, the app asks Apple for the person's age
@@ -458,6 +418,51 @@ promises are unchanged.
   the logic, its tests and a negative control; the privacy policy and the
   About screen say so, and the Definition of Done gains the
   significant-change rule.
+
+### Changed
+
+- iPhone app: Export favorites suggests the file name `favorites-backup.json`
+  (American spelling) instead of `favourites-backup.json`. The file's format
+  tag and JSON key are unchanged, and import never reads the file name, so a
+  backup saved by 1.0.1 or earlier under the old name still imports; a test
+  covers that.
+
+### Fixed
+
+- iPhone: the Up Next widget hides each show's title and episode line while
+  the iPhone is locked (StandBy, the Today view), and VoiceOver reads
+  "Hidden while locked" for those rows instead of the show (DECISIONS 0063).
+- iPhone: the two search fields turn autocorrection off, so what is typed
+  there is not learned by the keyboard or offered as a suggestion in other
+  apps.
+- iPhone: every link the app opens from its data is an https link. A
+  where-to-watch link recorded as plain HTTP opens as https on the same
+  host and path (44 of 1,371 on the 2026-11-14 snapshot), and one that is
+  not a web link, or whose "Watch on" label would name another site than it
+  opens, is left out. A file whose own links (credits, licenses, source
+  pages) are not web links is refused, and the last good data stays.
+- iPhone: the app's data request stays on one host.
+- The privacy policy now says the app keeps the Up Next widget's small file
+  whether or not the widget is added, which is what the app has always done.
+- iPhone: show titles and character names lose the non-breaking space
+  LezWatch.TV's data ends some of them with, so the character screen no longer
+  asks "Does Eva  die?" with a gap before "die". 4 titles and 16 names on the
+  2026-11-15 snapshot.
+- iPhone: a data refresh cancelled before it was answered, which can happen
+  when the screen it was pulled on goes away, no longer leaves "Refresh failed:
+  cancelled." under the data date. Nothing failed, so the line stays as it was.
+- iPhone: with a search and a filter both on, the count under "N filters on"
+  says "Top 50 matches" only when search held more matches back; exactly 50
+  matches now reads "50 matches".
+- iPhone: a character whose only listed actor has no name in LezWatch.TV's
+  data no longer shows a bare "Played by" line on the character screen; the
+  line is left out, as on Android. 17 characters on the 2026-11-14 snapshot.
+- iPhone: the "Showing the first 50 of …" note above a long Search result list
+  is drawn in the app's high-contrast gray instead of the system gray (about
+  3.4:1 on white, under WCAG AA), and its total has a thousands separator.
+- iPhone: while the catalog loads, Favorites shows the same labeled
+  "Loading catalog" spinner as Search, which VoiceOver can name, and if the
+  catalog cannot load it says so, as Search does, instead of spinning.
 
 ## [1.0.1] - 2026-11-13
 

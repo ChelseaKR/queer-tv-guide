@@ -35,7 +35,7 @@ from qtv_pipeline.app_store import INDEX_SLOT, PageShapeError
 
 PACKAGE = "com.chelseakr.queertvguide"
 PLAY_URL = f"https://play.google.com/store/apps/details?id={PACKAGE}"
-PRICE_COPY = "for Android, $4.99."
+PRICE_COPY = "for Android, $0.99."
 TRADEMARK = "Google Play is a trademark of Google LLC."
 ANDROID_BEGIN = "<!-- android-app:begin -->"
 ANDROID_END = "<!-- android-app:end -->"

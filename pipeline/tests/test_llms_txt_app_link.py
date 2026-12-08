@@ -29,7 +29,7 @@ OLD_CADENCE = (
 )
 APPROVED_LINES = [
     "- [Queer Frame for iPhone](https://apps.apple.com/app/id6818637465?pt=129452704&ct=llms&mt=8): "
-    "covers 2,200+ shows offline: a one-time purchase ($4.99 in the US), no subscription",
+    "covers 2,200+ shows offline: a one-time purchase ($0.99 in the US), no subscription",
     "- [When queer TV characters die: season finales](https://queerframe.app/findings/finales/): "
     "a dated analysis of LezWatch.TV and TVmaze data",
     "- [Press](https://queerframe.app/press/)",
@@ -105,7 +105,7 @@ def test_the_app_link_carries_the_llms_campaign_token(doc):
 )
 def test_the_show_count_is_rounded_down_as_on_the_show_pages(doc, count, covers):
     text = site_index.render_llms(with_shows(doc, count), base_url=SITE, app_store_live=True)
-    assert f"): {covers}: a one-time purchase ($4.99 in the US), no subscription\n" in text
+    assert f"): {covers}: a one-time purchase ($0.99 in the US), no subscription\n" in text
     top = app_store.app_line_text(None, count)
     assert covers in top  # the same words as a show page's top line
 
@@ -113,7 +113,7 @@ def test_the_show_count_is_rounded_down_as_on_the_show_pages(doc, count, covers)
 def test_under_one_hundred_shows_no_count_is_given(doc):
     assert len(doc["shows"]) < 100
     text = site_index.render_llms(doc, base_url=SITE, app_store_live=True)
-    assert "): works offline: a one-time purchase ($4.99 in the US), no subscription\n" in text
+    assert "): works offline: a one-time purchase ($0.99 in the US), no subscription\n" in text
     assert "0+" not in text and "covers" not in text
 
 

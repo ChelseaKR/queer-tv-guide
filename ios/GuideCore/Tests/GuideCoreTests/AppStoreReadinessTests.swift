@@ -131,6 +131,6 @@ final class AppStoreReadinessTests: XCTestCase {
         XCTAssertEqual(try settings("Shared.xcconfig")["TARGETED_DEVICE_FAMILY"], "1")
         XCTAssertEqual(l["support_url"] as? String, SupportPage.url.absoluteString)
         XCTAssertEqual(l["privacy_policy_url"] as? String, PrivacyPolicy.url.absoluteString)
-        XCTAssertEqual(l["price_usd"] as? String, "4.99", "DECISIONS 0011")
+        XCTAssertEqual(l["price_usd"] as? String, "0.99", "DECISIONS 0072")
     }
 }

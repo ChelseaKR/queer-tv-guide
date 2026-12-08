@@ -127,6 +127,8 @@ before release.
 
 ## 0011 — Price: $4.99, one-time (2026-09-17)
 
+**The figure is superseded by 0072 ($0.99 since 2026-12-07).**
+
 **Decision.** One-time purchase at **$4.99** (US), no IAP, no subscription.
 [moved to private strategy notes] The Apple
 Small Business Program rate (15%) applies.
@@ -2344,4 +2346,33 @@ third batch of 46 stay unmerged.
 earning again.
 
 **Reversible.** Yes: `INDEX_EXTRA_IDS = INDEX_FIRST_BATCH | INDEX_SECOND_BATCH`.
+
+## 0072 — Price: $0.99, one-time (2026-12-07)
+
+**Status: accepted (owner, 2026-12-07). It replaces the figure in 0011 and
+0015, and the one the sentences of 0058 and 0059 quote. Everything else in
+those entries stands.**
+
+**What changed outside the repository.** The owner permanently changed the
+US price in App Store Connect from $4.99 to $0.99. The US listing showed
+$0.99 the same day, while queerframe.app still said "$4.99 in the US".
+
+**Decision.**
+
+- One-time purchase at **$0.99** (US), no in-app purchase, no subscription
+  (0003).
+- The site still names the figure as the US price (0058). Only
+  `app_store.PRICE` changes, so every sentence keeps its wording.
+- Google Play keeps the App Store's price (0018): `play_store.PRICE_COPY`
+  and `docs/play-store/play-listing.json` say $0.99. The app is not on
+  Google Play, so no live page changes there.
+- Earlier entries and CHANGELOG sections keep the figure that was true when
+  they were written.
+
+**Search.** The figure is on every page that mentions the app, so those
+pages' fingerprints change once and their sitemap `lastmod` moves with them.
+No title, description, heading or URL changes.
+
+**Reversible.** Yes: set the price in App Store Connect, then the same
+constants.
 

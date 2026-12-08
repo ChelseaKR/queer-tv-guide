@@ -32,7 +32,7 @@ SALT = "shows/salt-and-ember/index.html"  # no TVmaze schedule
 # The fixture's snapshot day.
 TODAY = dt.date(2026, 9, 13)
 DATED = ("Sunday, September 20, 2026", "2026-09-20")
-PRICE_TAIL = "a one-time purchase ($4.99 in the US), no subscription."
+PRICE_TAIL = "a one-time purchase ($0.99 in the US), no subscription."
 
 
 @pytest.fixture

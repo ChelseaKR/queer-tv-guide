@@ -33,7 +33,7 @@ ABOUT_SCREEN = REPO / "android/app/src/main/kotlin/com/chelseakr/queertvguide/ui
 
 PLAY_URL = "https://play.google.com/store/apps/details?id=com.chelseakr.queertvguide"
 LINK = f'<a href="{PLAY_URL}">Queer Frame on Google Play</a>'
-PRICE_COPY = "for Android, $4.99."
+PRICE_COPY = "for Android, $0.99."
 TRADEMARK = "Google Play is a trademark of Google LLC."
 # With the Play link on, the index may describe Android inside its region.
 PLAY_PAGES = ANDROID_PAGES | {"index.html"}
@@ -239,7 +239,7 @@ def test_negative_control_wrong_price_is_caught(site):
     assert play_store.main([str(site), "true"]) == 0
     index = site / "index.html"
     original = index.read_text(encoding="utf-8")
-    index.write_text(original.replace("$4.99", "$9.99"), encoding="utf-8")
+    index.write_text(original.replace("$0.99", "$9.99"), encoding="utf-8")
     assert index.read_text(encoding="utf-8") != original  # the sabotage landed
     assert "price copy missing" in _index_problems(index.read_text(encoding="utf-8"))
 

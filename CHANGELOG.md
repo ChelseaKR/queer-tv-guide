@@ -396,7 +396,7 @@ snapshot, would notice.
   under `set -u`. The workflow checks now reject that pattern in any
   `run:` step.
 
-## [1.0.2] - 2026-12-09
+## [1.0.2] - 2026-12-07
 
 The second update to Queer Frame for iPhone: version 1.0.2, build 3. Where
 a state law may require it, the app asks Apple for the person's age

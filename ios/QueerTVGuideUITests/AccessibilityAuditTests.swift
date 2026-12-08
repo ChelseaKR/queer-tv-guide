@@ -236,6 +236,7 @@ final class AccessibilityAuditTests: XCTestCase {
     static let aboutRowsThatScale: [(type: XCUIElement.ElementType, label: String)] = [
         (.staticText, "That file is served by GitHub Pages, which, like any web server, sees your IP address and logs it for security. The developer never sees that log."),
         (.staticText, "Favorites are stored only on this device and are never sent anywhere."),
+        (.staticText, "Where a state law may require it, the app asks Apple for your age range when it opens. The answer stays in memory on this device, is never saved or sent anywhere, and changes nothing in the app."),
         (.button, "Privacy policy"),
         (.button, "Support"),
     ]
@@ -407,6 +408,23 @@ final class AccessibilityAuditTests: XCTestCase {
         try audit(app)
     }
 
+    /// A query with more matches than the list holds: the "Showing the first
+    /// 50 of …" note above the rows. It was drawn in the system gray (3.4:1)
+    /// and no other test reached it.
+    @MainActor
+    func testCappedSearchResultsPassTheAudit() throws {
+        let app = launch()
+        let search = app.searchFields.firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        search.tap()
+        // "the" is in hundreds of titles on any real snapshot.
+        search.typeText("the\n")
+        let note = app.staticTexts["search-capped-note"]
+        XCTAssertTrue(note.waitForExistence(timeout: 30), "no capped-results note for \"the\"")
+        XCTAssertTrue(note.label.hasPrefix("Showing the first 50 of "), note.label)
+        try audit(app)
+    }
+
     @MainActor
     func testShowScreenPassesTheAuditBeforeAndAfterTheReveal() throws {
         let app = launch()
@@ -554,7 +572,10 @@ final class AccessibilityAuditTests: XCTestCase {
             let app = launch(textSize: size)
             XCTAssertTrue(app.tabBars.buttons["About"].tap(reaching: app.staticTexts["Privacy"]))
             var found: [String: CGFloat] = [:]
-            for _ in 0..<15 {
+            // The Age range row sits below the data sources, which run to
+            // many screens at the largest text size: 15 swipes did not
+            // reach it there.
+            for _ in 0..<40 {
                 for row in Self.aboutRowsThatScale where found[row.label] == nil {
                     // A predicate, not a subscript: subscripts refuse
                     // strings over 128 characters.
@@ -568,7 +589,7 @@ final class AccessibilityAuditTests: XCTestCase {
             app.terminate()
             return found
         }
-        XCTAssertEqual(Self.aboutRowsThatScale.count, 4, "the denominator")
+        XCTAssertEqual(Self.aboutRowsThatScale.count, 5, "the denominator")
         for row in Self.aboutRowsThatScale {
             guard let small = heights[0][row.label], let large = heights[1][row.label] else {
                 XCTFail("\"\(row.label)\" not found at both text sizes: \(heights)")

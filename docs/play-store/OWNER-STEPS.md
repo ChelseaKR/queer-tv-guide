@@ -27,7 +27,7 @@ changed, it says "check", and Play Console's own wording wins.
 | App name | `Queer Frame` | DECISIONS 0006; `app_name` in `android/app/src/main/res/values/strings.xml` |
 | Package name | `com.chelseakr.queertvguide` | `applicationId` in `android/app/build.gradle.kts`; DECISIONS 0018. It can't change once an app is created. |
 | Version | `1.0.0`, version code `1` | `versionName`, `versionCode` in `android/app/build.gradle.kts`, the same as the iOS app |
-| Price | USD 4.99, paid up front | DECISIONS 0011, 0018. No in-app purchase, no subscription, no ads. |
+| Price | USD 0.99, paid up front | DECISIONS 0018, 0072. No in-app purchase, no subscription, no ads. |
 | Countries | United States only | DECISIONS 0015, 0018 |
 | Category | Entertainment | as on the App Store |
 | Contact email | `chelsea@chelseakr.com` | the support page (DECISIONS 0015). Play shows it on the listing. |
@@ -37,7 +37,7 @@ changed, it says "check", and Play Console's own wording wins.
 ## 1. Decided, and what is still yours
 
 Decided in DECISIONS 0018 (accepted 2026-10-12): native app, package name,
-version 1.0.0, paid at the US price equivalent of $4.99, no in-app
+version 1.0.0, paid at the App Store's US price ($4.99 then, $0.99 since 0072), no in-app
 purchase, no ads, United States only, no Play In-App Review, no Google
 cloud backup of favorites, Data safety "No data collected" and "No data
 shared".
@@ -229,7 +229,7 @@ on screen (TV, guides), never another app's name.
 
 ## 9. Pricing and countries
 
-**Monetize → Products → App pricing:** USD 4.99. **Production → Countries
+**Monetize → Products → App pricing:** USD 0.99. **Production → Countries
 / regions:** United States only (and the same for the closed-testing
 track). No in-app products, no subscriptions.
 
@@ -262,9 +262,9 @@ assembled site.
 1. `gh variable set PLAY_STORE_LIVE --repo ChelseaKR/queer-tv-guide --body true`
 2. `gh workflow run snapshot.yml --repo ChelseaKR/queer-tv-guide` to
    republish now instead of at the next nightly run.
-3. Check: `curl -s https://chelseakr.github.io/queer-tv-guide/ | grep -c play.google.com`
+3. Check: `curl -s https://queerframe.app/ | grep -c play.google.com`
    prints 1, and the index shows "Queer Frame on Google Play: for
-   Android, $4.99."
+   Android, $0.99."
 
 What it adds: on the index only, a text link to the Play listing with the
 price, and the line "Google Play is a trademark of Google LLC." No badge

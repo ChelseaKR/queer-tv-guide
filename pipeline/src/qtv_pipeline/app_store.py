@@ -77,6 +77,7 @@ CAMPAIGNS = frozenset(
         "airing",  # the airing-now page
         "notfound",  # the 404 page
         "press",  # the press page's "On the App Store" link
+        "llms",  # /llms.txt, the file written for AI assistants (the owner's W1, 2026-11-18)
     }
 )
 CAMPAIGN_MAX = 30  # Apple: "up to 30 alphanumeric characters and spaces"
@@ -125,9 +126,9 @@ INDEX_SLOT = (
 # The one-time price in the United States (docs/app-store-listing.json
 # price_usd). Apple sets every other storefront's price from it, in that
 # storefront's currency and with its tax, so the site never prints the figure
-# without its country (DECISIONS 0058): "$4.99" alone reads as a lower price
+# without its country (DECISIONS 0058): "$0.99" alone reads as a lower price
 # than the App Store then shows in Canada, Australia or New Zealand.
-PRICE = "$4.99"
+PRICE = "$0.99"
 PRICE_US = f"{PRICE} in the US"
 SITE_NAME_FOR_LINE = "Queer Frame"
 # Under the badge on every page that carries it, and on /press/ (PRICE_US).

@@ -9,7 +9,7 @@ clauses) stays in [`APP-STORE.md`](APP-STORE.md).
 [`app-store-listing.json`](app-store-listing.json). `AppStoreReadinessTests`
 holds them to Apple's limits and keeps them in step with the build (the name
 is the display name, iPhone only, the URLs are the pages the app links, the
-price is DECISIONS 0011), so they are not copied here. Counts below were
+price is DECISIONS 0072), so they are not copied here. Counts below were
 measured with Python's `len()` on the JSON on 2026-11-07.
 
 | Field | Limit | Value | Chars |
@@ -21,9 +21,9 @@ measured with Python's `len()` on the JSON on 2026-11-07.
 | Description | 4,000 | `description` in the JSON | 1,431 |
 | Primary category | | Entertainment | |
 | Secondary category | | Reference | |
-| Price | | USD 4.99, paid up front. No in-app purchase, no subscription (DECISIONS 0003, 0011, confirmed in 0015). | |
+| Price | | USD 0.99, paid up front. No in-app purchase, no subscription (DECISIONS 0003, 0072). | |
 | Availability | | United States only (DECISIONS 0015), so no Digital Services Act trader declaration. | |
-| Version | | 1.0.1, build 2 (1.0.0 was build 1, DECISIONS 0015; the release check needs a build number above every earlier tag's). | |
+| Version | | 1.0.2, build 3 (1.0.0 was build 1 and 1.0.1 build 2, DECISIONS 0015; the release check needs a build number above every earlier tag's). | |
 | Support URL | | `https://chelseakr.github.io/queer-tv-guide/support.html` | |
 | Privacy Policy URL | | `https://chelseakr.github.io/queer-tv-guide/privacy.html` | |
 | Marketing URL | | Leave empty. | |

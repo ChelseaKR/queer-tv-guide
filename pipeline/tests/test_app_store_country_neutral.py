@@ -192,8 +192,8 @@ def test_negative_control_a_us_storefront_link_is_caught(pages):
     ("old", "new"),
     [
         (" in the US", ""),  # the bare figure
-        ("$4.99", "C$6.99"),  # another storefront's price, typed by hand
-        ("$4.99", "$2.99"),  # not the listing's price
+        ("$0.99", "C$1.49"),  # another storefront's price, typed by hand
+        ("$0.99", "$2.99"),  # not the listing's price
     ],
 )
 def test_negative_control_a_price_without_its_country_is_caught(pages, old, new):

@@ -110,6 +110,64 @@ def test_actor_name_is_null_when_unresolved():
     assert char["actors"] == [{"lwtv_id": 98058, "slug": None, "name": None}]
 
 
+# ---- titles and names: edge whitespace, including no-break spaces, is trimmed ----
+# LezWatch.TV ends some titles and names with U+00A0 (2026-11-15: 4 titles, 16
+# names), which put a double gap in "Does Eva\u00a0 die?".
+
+
+@pytest.mark.parametrize(
+    "rendered",
+    ["Derry Girls\u00a0", "Derry Girls&nbsp;", "\u00a0Derry Girls \u2009\n", "Derry Girls"],
+)
+def test_show_title_is_trimmed_of_no_break_and_other_spaces(rendered):
+    raw = _load("lezwatch_show_derry_girls.json")
+    raw["title"] = {"rendered": rendered}
+    assert normalize.normalize_show(raw, TAX)["title"] == "Derry Girls"
+
+
+@pytest.mark.parametrize(
+    "rendered",
+    ["Marielle Sinclair\u00a0", "Marielle Sinclair&#160;", "\u3000Marielle Sinclair\u202f"],
+)
+def test_character_name_is_trimmed_of_no_break_and_other_spaces(rendered):
+    raw = _load("lezwatch_character_marielle.json")
+    raw["title"] = {"rendered": rendered}
+    assert normalize.normalize_character(raw, TAX, {})["name"] == "Marielle Sinclair"
+
+
+def test_inner_no_break_space_in_a_name_is_kept():
+    raw = _load("lezwatch_character_marielle.json")
+    raw["title"] = {"rendered": "Marielle\u00a0Sinclair\u00a0"}
+    assert normalize.normalize_character(raw, TAX, {})["name"] == "Marielle\u00a0Sinclair"
+
+
+# ---- network (taxonomy term) names: HTML entities are decoded ----------------
+# WordPress returns term names escaped; the 2026-11-18 snapshot had "A&amp;E"
+# (5 shows) and "Seed &amp; Spark" (2), and the app showed them as written.
+
+
+@pytest.mark.parametrize(
+    ("escaped", "plain"),
+    [
+        ("A&amp;E", "A&E"),
+        ("Seed &amp; Spark", "Seed & Spark"),
+        ("Channel 4", "Channel 4"),
+    ],
+)
+def test_network_names_have_entities_decoded(escaped, plain):
+    raw = _load("lezwatch_show_derry_girls.json")
+    taxonomies = dict(TAX)
+    taxonomies["stations"] = {102: {"id": 102, "slug": "channel-4", "name": escaped}}
+    networks = normalize.normalize_show(raw, taxonomies)["networks"]
+    assert networks == [{"slug": "channel-4", "name": plain}]
+
+
+def test_term_name_decodes_once_and_leaves_plain_text_alone():
+    assert fields.term_name({"name": "A&amp;E"}) == "A&E"
+    assert fields.term_name({"name": "A&E"}) == "A&E"
+    assert fields.term_name({"name": "Q&amp;amp;A"}) == "Q&amp;A"
+
+
 # ---- watch links: empty list, never a guessed link -----------------------------
 
 

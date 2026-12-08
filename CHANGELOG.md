@@ -6,13 +6,45 @@ project will use [Semantic Versioning](https://semver.org/) for the app
 (`MARKETING_VERSION`) and the pipeline (`pipeline/pyproject.toml`); the
 snapshot contract versions itself separately (`schema/snapshot.v1.json`).
 
-Nothing has been released yet. Entries describe what a user of the app, or a
-consumer of the published snapshot, would notice.
+Entries describe what a user of the app, or a consumer of the published
+snapshot, would notice.
 
 ## [Unreleased]
 
+### Changed
+
+- The app costs $0.99 once in the US (it was $4.99). The website, the store
+  listing files and the setup notes say so (DECISIONS 0072).
+
+- The second widening batch's rollback (DECISIONS 0067) was reverted before it went live: the site stays as Google last crawled it while Google's November core update rolls out. Re-read on 2026-12-05.
+
 ### Added
 
+- Website: while the app is on the App Store, `/llms.txt` (the file written
+  for AI assistants) no longer says the app will be linked "once it is on
+  the App Store". It links the app, with the price and the rounded show
+  count a show page's top line gives, under its own App Store campaign
+  token, `llms`, so App Store Connect counts what assistants send. It also
+  links the findings page and the press page. With the switch off the file
+  is unchanged, byte for byte. It still names no show and no character
+  (the owner's wording, approved 2026-11-18).
+- Website: the home page names twelve more shows under "Some of the other
+  shows", below the hand-picked ones: FROM, Will Trent, The Mentalist and
+  nine others that are not hand-picked. Titles only, each linking to the
+  show's page (DECISIONS 0065, proposed).
+- Website: a show page, the shows index and the airing page now carry
+  link-preview tags, so a link pasted into a message or a post shows the
+  page's own title and description instead of a bare address. The tags
+  repeat what the page already says: no answer, no image (DECISIONS 0064,
+  proposed).
+- Website: a show page's structured data now also names the show's IMDb
+  page and, where the snapshot holds one, its Wikidata item, so a search
+  engine can tell which series a title means. Nothing shows on the page
+  (DECISIONS 0064, proposed).
+- Android: a long press on Queer Frame's icon offers "Search", which opens
+  Search with the keyboard up, and "Favorites", which opens Favorites and its
+  next episodes. The shortcuts are set on the phone by the app; they need no
+  permission and send nothing.
 - The website's App Store links now carry the account's provider token, so
   App Store Connect's Campaigns view starts counting which kind of page sends
   people to the listing. The token is in every campaign link and is not a
@@ -202,6 +234,29 @@ consumer of the published snapshot, would notice.
 
 ### Changed
 
+- The 44 show pages of the second widening batch are held back from search
+  again (`noindex,follow`, out of the sitemap) after Google stopped showing
+  the site from 2026-11-13. The pages are still built and linked
+  (DECISIONS 0067).
+- The staleness alarm's `incident` issue now speaks only when something
+  changes. It comments when the alarm's severity or reason changes, not on
+  every run; once the published file is fresh again it says so once and
+  closes itself, and an alarm within 72 hours reopens it. Before, the one
+  issue stayed open for weeks with a "Fresh again" note every day
+  (DECISIONS 0066).
+- Website: the two "More shows" links on a show page now lead to the
+  nearest shows before and after it whose pages are open to search engines,
+  so every open page is linked from at least two other open pages. The list
+  still holds show titles only (DECISIONS 0064, proposed).
+- The website can publish from a repository of its own. With the
+  `DOMAIN_SITE_REPO` variable set, the nightly workflow pushes the website
+  there, and this repository's Pages site serves the data file, the privacy,
+  support and terms pages, and pointers to queerframe.app, with no custom
+  domain, so the app's data request stays on one host. Every queerframe.app
+  address is unchanged (DECISIONS 0062).
+- The website's sitemap now dates each page by the day its content last
+  changed, carried from the live site, instead of the build date on every
+  page every night (DECISIONS 0061).
 - The website's App Store links no longer name the US storefront, so Apple
   opens the listing in the visitor's own country; the campaign tokens are
   unchanged. The price is named as the US price wherever it appears: "$4.99
@@ -248,6 +303,39 @@ consumer of the published snapshot, would notice.
   rule in `show_pages.py` widens the set, and the decision says when.
 
 ### Fixed
+
+- Snapshot: network names, and the other LezWatch.TV category names, have
+  their HTML entities decoded when the pipeline builds the snapshot, so the
+  apps and the website show "A&E" and "Seed & Spark" rather than `A&amp;E`
+  and `Seed &amp; Spark` (5 shows on the 2026-11-18 snapshot). It takes
+  effect with the next nightly snapshot.
+- Android: show titles, character names and actor names lose the
+  non-breaking space LezWatch.TV's data starts or ends some of them with, as
+  on iPhone, so the character screen no longer asks "Does Eva  die?" and
+  "Played by" no longer puts a gap before a comma. 4 titles, 16 character
+  names and 16 actor names on the 2026-11-15 snapshot; it holds for a
+  downloaded file and the bundled one, whatever the pipeline writes.
+- Android: a data refresh whose screen goes away before it is answered (a
+  pull to refresh, then another tab) no longer leaves "Couldn't reach the data
+  server." under the data date. Nothing failed: the check now finishes, and a
+  newer file it found reaches the screen at once instead of after a restart.
+- Android: the catalog loads after Android has stopped the app in the
+  background and the person comes back to it. Before, it showed "Loading
+  catalog…" until the app was closed, and turning the phone during the first
+  load could leave "Couldn't load the catalog".
+- Android: while the catalog loads, Favorites shows the same labeled
+  "Loading catalog…" spinner as Search, which TalkBack reads, and if the
+  catalog cannot load it says so instead of spinning; a show or character
+  opened from a reminder at launch says it is loading instead of "Show not
+  found" for a moment. As on iPhone.
+- Android: with a search and a filter both on, the count under "N filters on"
+  says "Top 50 matches" only when search held more matches back; exactly 50
+  matches reads "50 matches". The "Showing the first 50 of …" note's total has
+  a thousands separator. As on iPhone.
+- Snapshot: show titles and character names are trimmed of leading and
+  trailing spaces, including that non-breaking space, when the pipeline builds
+  the snapshot, so the website and the Android app lose the gap too. It takes
+  effect with the next nightly snapshot.
 
 - One slow LezWatch.TV response no longer costs the night's snapshot: a request
   that fails its three quick tries gets one more try 15 minutes later, once a
@@ -310,6 +398,74 @@ consumer of the published snapshot, would notice.
   macOS runner's bash 3.2 treated that empty list as an unbound variable
   under `set -u`. The workflow checks now reject that pattern in any
   `run:` step.
+
+## [1.0.2] - 2026-12-07
+
+The second update to Queer Frame for iPhone: version 1.0.2, build 3. Where
+a state law may require it, the app asks Apple for the person's age
+range when it opens, and does nothing with the answer. The app still
+collects no data, and the price, the age rating and the store listing's
+promises are unchanged.
+
+### Added
+
+- **App-store age assurance (iPhone).** On iOS 26.2 and later the app asks
+  Apple's Declared Age Range for the person's age range when it opens,
+  where a state law may require it: when Apple says one applies (Texas now;
+  California, Alabama, Utah and Louisiana in 2027) or can't tell. The
+  answer stays in memory, is never stored or
+  sent, and changes nothing in the app; a missing or declined answer is
+  never treated as an adult. iOS 26.5's `confirmed` answer, which replaces
+  the payment and ID "checked" answers of iOS 26.2 to 26.4, reads as checked
+  by Apple, like those did. The vendored `ios/AgeAssurance` package carries
+  the logic, its tests and a negative control; the privacy policy and the
+  About screen say so, and the Definition of Done gains the
+  significant-change rule.
+
+### Changed
+
+- iPhone app: Export favorites suggests the file name `favorites-backup.json`
+  (American spelling) instead of `favourites-backup.json`. The file's format
+  tag and JSON key are unchanged, and import never reads the file name, so a
+  backup saved by 1.0.1 or earlier under the old name still imports; a test
+  covers that.
+
+### Fixed
+
+- iPhone: the Up Next widget hides each show's title and episode line while
+  the iPhone is locked (StandBy, the Today view), and VoiceOver reads
+  "Hidden while locked" for those rows instead of the show (DECISIONS 0063).
+- iPhone: the two search fields turn autocorrection off, so what is typed
+  there is not learned by the keyboard or offered as a suggestion in other
+  apps.
+- iPhone: every link the app opens from its data is an https link. A
+  where-to-watch link recorded as plain HTTP opens as https on the same
+  host and path (44 of 1,371 on the 2026-11-14 snapshot), and one that is
+  not a web link, or whose "Watch on" label would name another site than it
+  opens, is left out. A file whose own links (credits, licenses, source
+  pages) are not web links is refused, and the last good data stays.
+- iPhone: the app's data request stays on one host.
+- The privacy policy now says the app keeps the Up Next widget's small file
+  whether or not the widget is added, which is what the app has always done.
+- iPhone: show titles and character names lose the non-breaking space
+  LezWatch.TV's data ends some of them with, so the character screen no longer
+  asks "Does Eva  die?" with a gap before "die". 4 titles and 16 names on the
+  2026-11-15 snapshot.
+- iPhone: a data refresh cancelled before it was answered, which can happen
+  when the screen it was pulled on goes away, no longer leaves "Refresh failed:
+  cancelled." under the data date. Nothing failed, so the line stays as it was.
+- iPhone: with a search and a filter both on, the count under "N filters on"
+  says "Top 50 matches" only when search held more matches back; exactly 50
+  matches now reads "50 matches".
+- iPhone: a character whose only listed actor has no name in LezWatch.TV's
+  data no longer shows a bare "Played by" line on the character screen; the
+  line is left out, as on Android. 17 characters on the 2026-11-14 snapshot.
+- iPhone: the "Showing the first 50 of …" note above a long Search result list
+  is drawn in the app's high-contrast gray instead of the system gray (about
+  3.4:1 on white, under WCAG AA), and its total has a thousands separator.
+- iPhone: while the catalog loads, Favorites shows the same labeled
+  "Loading catalog" spinner as Search, which VoiceOver can name, and if the
+  catalog cannot load it says so, as Search does, instead of spinning.
 
 ## [1.0.1] - 2026-11-13
 

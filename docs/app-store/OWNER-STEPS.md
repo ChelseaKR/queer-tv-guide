@@ -24,9 +24,9 @@ against the code) is in [`docs/APP-STORE.md`](../APP-STORE.md).
 | App Group | `group.com.chelseakr.queertvguide` | both `.entitlements` files |
 | Team ID | `6X5YH93QNM` | `DEVELOPMENT_TEAM` in `ios/Config/Shared.xcconfig`. Never `ACKGM9XK9V`, which is the enrollment ID; `make appstore` fails if it appears. |
 | SKU | `queer-frame-ios` (suggested) | Any unique string; it can't be changed later. |
-| Price | USD 4.99, paid up front | DECISIONS 0003, 0011, confirmed in 0015. No in-app purchase, no subscription. |
+| Price | USD 0.99, paid up front | DECISIONS 0003, 0072. No in-app purchase, no subscription. |
 | Storefronts | United States only | DECISIONS 0015. No Digital Services Act trader declaration. |
-| Version, build | `1.0.1`, build `2` (1.0.0 shipped as build `1`) | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` in `ios/Config/Shared.xcconfig`; DECISIONS 0015 |
+| Version, build | `1.0.2`, build `3` (1.0.0 shipped as build `1`, 1.0.1 as build `2`) | `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` in `ios/Config/Shared.xcconfig`; DECISIONS 0015 |
 | Support URL | `https://chelseakr.github.io/queer-tv-guide/support.html` | DECISIONS 0010; 200 on 2026-10-02 |
 | Privacy Policy URL | `https://chelseakr.github.io/queer-tv-guide/privacy.html` | DECISIONS 0007; 200 on 2026-10-02 |
 
@@ -42,6 +42,7 @@ Decided 2026-10-02 and recorded in DECISIONS 0015:
 - **Age rating: the answers in `APP-STORE-LISTING.md` are confirmed**,
   expected to compute **13+**.
 - **Price: USD 4.99, paid up front**, no in-app purchase (confirmed).
+  Changed to USD 0.99 on 2026-12-07 (DECISIONS 0072).
 - **Support contact: kept** on the support page (step 5).
 
 Done 2026-10-02:
@@ -132,7 +133,7 @@ Paste from `docs/app-store-listing.json`; answer from
    Secondary **Reference**; Content Rights **Yes**, with the rights
    (`APP-STORE-LISTING.md`, "Content rights"); **Age Rating**: the confirmed
    answers in the listing file (13+).
-2. **Pricing and Availability:** price **USD 4.99**, paid up front.
+2. **Pricing and Availability:** price **USD 0.99**, paid up front.
    Availability: **United States** only (deselect every other country or
    region). With no EU storefront, skip the Digital Services Act trader
    declaration.
@@ -257,9 +258,10 @@ on the App Store, so it stays off until then.
 1. `gh variable set APP_STORE_LIVE --repo ChelseaKR/queer-tv-guide --body true`
 2. `gh workflow run snapshot.yml --repo ChelseaKR/queer-tv-guide` to
    republish now instead of at the next nightly run.
-3. Check: `curl -s https://chelseakr.github.io/queer-tv-guide/ | grep -c apple-itunes-app`
+3. Check: `curl -s https://queerframe.app/ | grep -c apple-itunes-app`
    prints 1, and the index shows Apple's black badge with "Queer Frame for
-   iPhone. $4.99 on the App Store."
+   iPhone. $0.99 in the US; the App
+   Store shows the local price where the app is sold."
 
 What it adds: Safari's Smart App Banner
 (`<meta name="apple-itunes-app" content="app-id=6818637465">`) on the

@@ -32,7 +32,7 @@ APP_ID = "6818637465"
 APP_URL = "https://apps.apple.com/app/id6818637465"
 BANNER = f'<meta name="apple-itunes-app" content="app-id={APP_ID}">'
 PRICE_COPY = (
-    "Queer Frame for iPhone. $4.99 in the US; "
+    "Queer Frame for iPhone. $0.99 in the US; "
     "the App Store shows the local price where the app is sold."
 )
 # Apple's artwork as fetched on 2026-10-02. A different hash means the badge
@@ -419,6 +419,6 @@ def test_negative_control_wrong_price_is_caught(site):
     assert app_store.main([str(site), "true"]) == 0
     index = site / "index.html"
     original = index.read_text(encoding="utf-8")
-    index.write_text(original.replace("$4.99", "$9.99"), encoding="utf-8")
+    index.write_text(original.replace("$0.99", "$9.99"), encoding="utf-8")
     assert index.read_text(encoding="utf-8") != original  # the sabotage landed
     assert "index.html: price copy missing" in _on_problems(site)

@@ -5,7 +5,7 @@
 A no-account, no-telemetry iOS guide to queer TV: *does she die, is it worth
 it, where to watch, when's the next episode.*
 
-**Status:** Live on the App Store since November 2026 (iPhone, $4.99).
+**Status:** Live on the App Store since November 2026 (iPhone, $0.99).
 Website: queerframe.app.
 
 The product's premise is that the App Store label **"Data Not Collected"** is

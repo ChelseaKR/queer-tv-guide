@@ -13,6 +13,9 @@ snapshot, would notice.
 
 ### Changed
 
+- The app costs $0.99 once in the US (it was $4.99). The website, the store
+  listing files and the setup notes say so (DECISIONS 0072).
+
 - The second widening batch's rollback (DECISIONS 0067) was reverted before it went live: the site stays as Google last crawled it while Google's November core update rolls out. Re-read on 2026-12-05.
 
 ### Added

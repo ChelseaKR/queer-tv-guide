@@ -30,7 +30,7 @@ Store search, 2026-11-07):
 | Keywords | see the JSON | 100 / 100 | §Version 1.0.2 keywords and description, 2026-11-14 (was §App Store search 2026-11-07) |
 | Description | see the JSON | 1,418 / 4,000 | first paragraph shortened, §Version 1.0.2 keywords and description, 2026-11-14 (was rewritten, with the widget/reminders line added, §App Store search 2026-11-07) |
 | Category | Entertainment (primary), Reference (secondary) | — | §App Store search, Categories |
-| Price | **$4.99**, one-time. No IAP, no subscription. Apple Small Business Program (15%). | — | DECISIONS 0003, 0011 |
+| Price | **$0.99**, one-time. No IAP, no subscription. Apple Small Business Program (15%). | — | DECISIONS 0003, 0072 |
 | Devices | **iPhone only** (`TARGETED_DEVICE_FAMILY = 1`). Screenshots: iPhone only (6.9" set). iPads can still run it in iPhone compatibility mode, and App Review may test it there (2.4.1). | — | DECISIONS 0009 |
 | Age rating | **13+ expected**, computed by App Store Connect from the questionnaire answers in `APP-STORE-LISTING.md` (confirmed 2026-10-02, DECISIONS 0015). Apple's current tiers are 4+, 9+, 13+, 16+, 18+; "12+" no longer exists (checked 2026-09-17). | — | Apple, research §7 |
 | Privacy label | **"Data Not Collected"** for every category (see §2) | — | DECISIONS 0002, 0007 |

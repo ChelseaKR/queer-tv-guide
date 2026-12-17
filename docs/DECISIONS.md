@@ -2476,6 +2476,15 @@ build match the app's, its privacy manifest is present and empty, and its
 binary references no required-reason API. Three Apple frameworks join the
 import allowlist: CoreSpotlight, AppIntents and UniformTypeIdentifiers.
 
+**The Netflix app is unverified.** A netflix.com link is matched, and every
+netflix.com where-to-watch link in the 2026-12-16 snapshot that carries a
+title id (263; two more are vanity addresses with none) opens its own show
+in the tests. What the Netflix app itself hands to
+the share sheet has not been seen: nobody on this project has an account to
+try it with. If it shares a link of another shape, the share falls back to
+the title in the shared text, or to Search. No listing, release note or
+screen says the Netflix app works until someone has tried it.
+
 **Not yet seen working.** Spotlight results, and a run from the Shortcuts
 app or Siri. In the iOS 26.5 simulator the system's index service never
 answered the app, for this index or for a write to the default one, and no

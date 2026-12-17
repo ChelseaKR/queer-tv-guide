@@ -20,9 +20,10 @@ snapshot, would notice.
 
 ### Added
 
-- iPhone: Queer Frame is in the share sheet. Share a show from Netflix,
-  IMDb or a browser and the app opens on that show, with the "does she die"
-  answer still closed. A show the catalog does not hold opens Search with
+- iPhone: Queer Frame is in the share sheet. Share a show's link or title
+  from a browser or another app and the app opens on that show, with the
+  "does she die" answer still closed. An IMDb or netflix.com link is matched
+  by its id. A show the catalog does not hold opens Search with
   the title filled in and says the catalog has no record of it. The shared
   link is read on the phone and dropped (DECISIONS 0073).
 - iPhone: shows and characters from the catalog turn up in Spotlight

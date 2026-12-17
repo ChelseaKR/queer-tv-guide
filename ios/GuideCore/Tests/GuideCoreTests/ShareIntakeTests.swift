@@ -228,6 +228,39 @@ final class ShareIntakeTests: XCTestCase {
         XCTAssertGreaterThan(netflix, 200, "Netflix ids on the bundled snapshot")
     }
 
+    /// Every netflix.com where-to-watch link the bundled snapshot records,
+    /// shared exactly as recorded (as from a browser), opens its own show.
+    /// The id is found here by a pattern of the test's own, so this does not
+    /// lean on the matcher's reading of the link. This covers links; what the
+    /// Netflix app hands to the share sheet has not been seen (DECISIONS 0073).
+    func testEveryRecordedNetflixLinkOpensItsOwnShowOnTheBundledSnapshot() throws {
+        let snapshot = try SnapshotDecoder().decode(try Data(contentsOf: Repo.bundledSnapshot))
+        let catalog = ShareIntake.Catalog(snapshot)
+        let pattern = try NSRegularExpression(pattern: "(?:/(?:title|watch)/|[?&]jbv=)([0-9]+)", options: .caseInsensitive)
+        var opened = 0
+        var withoutAnID: [String] = []
+        for show in snapshot.shows {
+            for recorded in show.watchLinks.map(\.url) {
+                guard let host = recorded.host?.lowercased(), host == "netflix.com" || host.hasSuffix(".netflix.com") else { continue }
+                let text = recorded.absoluteString
+                guard let found = pattern.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+                      let range = Range(found.range(at: 1), in: text) else {
+                    withoutAnID.append(text)
+                    XCTAssertNil(ShareIntake.netflixTitleID(in: recorded), text)
+                    continue
+                }
+                XCTAssertEqual(ShareIntake.netflixTitleID(in: recorded), String(text[range]), text)
+                XCTAssertEqual(ShareIntake.match(.init(urls: [recorded]), in: catalog), .show(show.id, matchedBy: .netflixID), "\(show.title): \(text)")
+                opened += 1
+            }
+        }
+        XCTAssertGreaterThan(opened, 200, "Netflix links on the bundled snapshot")
+        // A link with no title id in it (a vanity address; two on
+        // 2026-12-16) cannot be matched by id; such a share falls back to
+        // the title.
+        XCTAssertLessThan(withoutAnID.count, 5, "\(withoutAnID)")
+    }
+
     /// Every title in the bundled snapshot, shared as plain text, opens that
     /// show or asks; it never opens a different one.
     func testEveryTitleOnTheBundledSnapshotOpensItselfOrAsks() throws {

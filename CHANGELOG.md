@@ -20,6 +20,22 @@ snapshot, would notice.
 
 ### Added
 
+- iPhone: Queer Frame is in the share sheet. Share a show's link or title
+  from a browser or another app and the app opens on that show, with the
+  "does she die" answer still closed. An IMDb or netflix.com link is matched
+  by its id. A show the catalog does not hold opens Search with
+  the title filled in and says the catalog has no record of it. The shared
+  link is read on the phone and dropped (DECISIONS 0073).
+- iPhone: shows and characters from the catalog turn up in Spotlight
+  search. Favorites are never put there, and no entry says who dies (#71).
+- iPhone: three Shortcuts actions, "Open a Show", "Open a Character" and
+  "Look Up a Shared Link or Title", and Siri phrases for the first two.
+  They open the app and say nothing else, so the answer stays closed (#72).
+- iPhone: two more search filters. "Airing now" keeps shows LezWatch.TV
+  lists as still running. "Gender" and "Sexuality" keep shows with a
+  character recorded that way; a character with nothing recorded is never
+  counted as a match.
+
 - Website: while the app is on the App Store, `/llms.txt` (the file written
   for AI assistants) no longer says the app will be linked "once it is on
   the App Store". It links the app, with the price and the rounded show

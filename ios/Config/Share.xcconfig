@@ -1,0 +1,9 @@
+// The share extension's identity: the app's entry in other apps' share
+// sheets. Its bundle id must sit under the app's. Its display name is what
+// the share sheet shows under the app's icon, so it is the product's name:
+// the third place that name is spelled out, after Product.xcconfig and
+// AppIdentity.swift (SourceTreeGuardTests holds the three to one spelling).
+PRODUCT_NAME = QueerTVGuideShare
+PRODUCT_BUNDLE_IDENTIFIER = com.chelseakr.queertvguide.share
+INFOPLIST_KEY_CFBundleDisplayName = Queer Frame
+SKIP_INSTALL = YES

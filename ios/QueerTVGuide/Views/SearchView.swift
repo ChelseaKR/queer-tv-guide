@@ -9,6 +9,24 @@ struct SearchView: View {
     /// The hits for `results.key`, worked out off the main thread so typing
     /// never waits on a pass over ~9,600 shows and characters.
     @State private var results = Results()
+    /// The show or character a share, Spotlight or a shortcut asked for.
+    @State private var opened: Opened?
+    /// Recreates the navigation stack, so a screen asked for from outside
+    /// opens on top of Search itself and not on whatever was open.
+    @State private var stackID = UUID()
+    /// What Search says after a share it could not open as a show, kept
+    /// while the Search field still holds the shared title.
+    @State private var shareNote: ShareNote?
+
+    enum Opened: Hashable {
+        case show(Show.ID)
+        case character(Character.ID)
+    }
+
+    struct ShareNote: Equatable {
+        let text: String
+        let reason: ShareIntake.SearchReason
+    }
 
     /// What the hits depend on. A change starts a new pass and cancels the
     /// one before it.
@@ -44,7 +62,44 @@ struct SearchView: View {
                     }
                 }
                 .task(id: key) { await updateResults(for: key) }
+                .navigationDestination(item: $opened) { opened in
+                    switch opened {
+                    case .show(let id): ShowDetailView(showID: id)
+                    case .character(let id): CharacterDetailView(characterID: id)
+                    }
+                }
         }
+        .id(stackID)
+        .onChange(of: model.pendingRoute, initial: true) { _, pending in
+            if let pending { show(pending) }
+        }
+        // The note is about the shared title: once the field holds
+        // something else, it no longer applies.
+        .onChange(of: trimmedQuery) { _, now in
+            if let shareNote, shareNote.text != now { self.shareNote = nil }
+        }
+    }
+
+    /// Shows a screen asked for from outside the app, always from Search's
+    /// own first screen, and always with the answer closed: the show and
+    /// character screens build their reveal closed and nothing here opens it.
+    private func show(_ pending: AppModel.PendingRoute) {
+        showingFilters = false
+        stackID = UUID()
+        switch pending.route {
+        case .show(let id):
+            opened = .show(id)
+        case .character(let id):
+            opened = .character(id)
+        case .search(let text, let reason):
+            opened = nil
+            // The whole catalog is searched: a filter left on would hide
+            // the show the person came for.
+            filters = SearchIndex.Filters()
+            query = text
+            shareNote = ShareNote(text: text, reason: reason)
+        }
+        model.routeShown(pending)
     }
 
     @ViewBuilder
@@ -79,6 +134,14 @@ struct SearchView: View {
             if let warning = model.freshnessWarning(for: snapshot) {
                 Section {
                     DataFreshnessBanner(warning: warning)
+                }
+            }
+            if let shareNote {
+                Section {
+                    Text(ShareIntake.note(for: shareNote.reason, text: shareNote.text))
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("share-note")
                 }
             }
             if !filters.isEmpty {

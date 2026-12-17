@@ -25,10 +25,28 @@ targets:
       - path: QueerTVGuide
         excludes:
           - "Resources/snapshot.v1.json"
+          - "Info.plist"
       - path: QueerTVGuide/Resources/snapshot.v1.json
         buildPhase: resources
       - path: QueerTVGuide/PrivacyInfo.xcprivacy
         buildPhase: resources
+    # The rest of the app's Info.plist is generated from INFOPLIST_KEY_
+    # settings (Config/Product.xcconfig); this file holds the one key those
+    # settings cannot express. The address scheme is how the share extension
+    # hands a shared link to the app, on the device
+    # (GuideCore's ShareIntake).
+    info:
+      path: QueerTVGuide/Info.plist
+      properties:
+        # From the build settings, as the extensions' are (one version and
+        # one build number, set in Config/Shared.xcconfig only).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.chelseakr.queertvguide.share-handoff
+            CFBundleTypeRole: Viewer
+            CFBundleURLSchemes:
+              - queerframe
     # The App Group the app shares with the widget: the app writes the
     # widget's one file there (GuideCore's UpNext). Local to the device.
     entitlements:
@@ -45,6 +63,7 @@ targets:
       - package: AgeAssurance
         product: AgeAssurance
       - target: QueerTVGuideWidgets
+      - target: QueerTVGuideShare
     settings:
       base:
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
@@ -77,6 +96,41 @@ targets:
       properties:
         com.apple.security.application-groups:
           - group.com.chelseakr.queertvguide
+    dependencies:
+      - package: GuideCore
+        product: GuideCore
+
+  # The app's entry in other apps' share sheets. It reads the shared link or
+  # text, hands it to the app in one address of the app's own scheme, and
+  # closes. No catalog, no network request, no entitlement, nothing stored.
+  QueerTVGuideShare:
+    type: app-extension
+    platform: iOS
+    configFiles:
+      Debug: Config/Share-Debug.xcconfig
+      Release: Config/Share-Release.xcconfig
+    sources:
+      - path: QueerTVGuideShare
+        excludes:
+          - "PrivacyInfo.xcprivacy"
+          - "Info.plist"
+      - path: QueerTVGuideShare/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    info:
+      path: QueerTVGuideShare/Info.plist
+      properties:
+        # An extension's versions must match its app's (App Store validation).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            # One web link, or text (a line with a link in it). Never
+            # "TRUEPREDICATE": the app is offered only for what it can read.
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+              NSExtensionActivationSupportsText: true
     dependencies:
       - package: GuideCore
         product: GuideCore

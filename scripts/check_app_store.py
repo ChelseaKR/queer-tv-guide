@@ -24,9 +24,13 @@ Two modes:
   - the app's generated Info.plist declares export compliance
     (ITSAppUsesNonExemptEncryption NO), a launch screen, the display name
     "Queer Frame" and the working bundle ID (DECISIONS 0006), and the
-    widget's bundle ID sits under the app's; no target declares a
-    background mode, and the widget's Info.plist takes its versions from
-    the build settings;
+    widget's and the share extension's bundle IDs sit under the app's; no
+    target declares a background mode, and every Info.plist file takes its
+    versions from the build settings;
+  - the app's Info.plist file declares the one address scheme the share
+    extension hands a link over through, and nothing else; the share
+    extension shows the app's name in the share sheet and is offered only
+    for one web link or text (never "everything");
   - the project has no remote Swift package and GuideCore depends on no
     package, no Swift file that ships imports a module outside Apple's SDK
     and GuideCore (StoreKit only in the review-request file, for the
@@ -34,7 +38,7 @@ Two modes:
     purchase, product or receipt API, and no .storekit file ships: the app
     is paid up front with no in-app purchase (DECISIONS 0003, 0011);
   - entitlements hold only the one App Group (no push, no iCloud);
-  - both privacy manifests say no tracking, no tracking domains and no
+  - every privacy manifest says no tracking, no tracking domains and no
     collected data, and every required-reason API the shipped Swift calls
     has its category declared, with a reason, in the manifest of the
     bundle that ships it;
@@ -76,11 +80,22 @@ PACKAGE_SWIFT = IOS / "GuideCore" / "Package.swift"
 # The one file that may set the version and build number.
 VERSION_XCCONFIG = CONFIG / "Shared.xcconfig"
 WIDGET_INFO = IOS / "QueerTVGuideWidgets" / "Info.plist"
+APP_INFO = IOS / "QueerTVGuide" / "Info.plist"
+SHARE_INFO = IOS / "QueerTVGuideShare" / "Info.plist"
 ICONSET = IOS / "QueerTVGuide" / "Assets.xcassets" / "AppIcon.appiconset"
 CHANGELOG = ROOT / "CHANGELOG.md"
 
 APP_TARGET = "QueerTVGuide"
 WIDGET_TARGET = "QueerTVGuideWidgets"
+SHARE_TARGET = "QueerTVGuideShare"
+# The app's own address scheme: how the share extension hands a shared link
+# to the app, on the device (GuideCore's ShareIntake).
+URL_SCHEME = "queerframe"
+# What the share extension may be offered for in another app's share sheet.
+SHARE_ACTIVATION = {
+    "NSExtensionActivationSupportsWebURLWithMaxCount": 1,
+    "NSExtensionActivationSupportsText": True,
+}
 DISPLAY_NAME = "Queer Frame"
 BUNDLE_ID = "com.chelseakr.queertvguide"
 APP_GROUP = "group.com.chelseakr.queertvguide"
@@ -99,6 +114,11 @@ BUNDLES: Mapping[str, tuple[Path, tuple[Path, ...]]] = {
         IOS / "QueerTVGuideWidgets" / "PrivacyInfo.xcprivacy",
         (IOS / "QueerTVGuideWidgets",),
     ),
+    # The share extension links GuideCore for the hand-over address alone.
+    "share": (
+        IOS / "QueerTVGuideShare" / "PrivacyInfo.xcprivacy",
+        (IOS / "QueerTVGuideShare",),
+    ),
 }
 
 TEAM_ID = "6X5YH93QNM"
@@ -113,10 +133,15 @@ ENROLLMENT_ID = "ACKGM9XK9V"
 # (ios/AgeAssurance); DeclaredAgeRange, PermissionKit and Combine are the
 # Apple frameworks it uses to ask Apple for the age range a state law
 # requires. The answer stays in memory and nothing is collected.
+# AppIntents (the Shortcuts and Siri actions), CoreSpotlight (the catalog in
+# Spotlight, on the device) and UniformTypeIdentifiers (the names for "a
+# link" and "text") are Apple's and make no request.
 ALLOWED_IMPORTS = frozenset(
     {
         "AgeAssurance",
+        "AppIntents",
         "Combine",
+        "CoreSpotlight",
         "DeclaredAgeRange",
         "Foundation",
         "GuideCore",
@@ -125,6 +150,7 @@ ALLOWED_IMPORTS = frozenset(
         "OSLog",
         "SwiftUI",
         "UIKit",
+        "UniformTypeIdentifiers",
         "UserNotifications",
         "WidgetKit",
     }
@@ -326,16 +352,67 @@ def check_app_settings(app: Mapping[str, str], widget: Mapping[str, str], label:
     return problems
 
 
-def check_widget_info(info: Mapping[str, Any]) -> list[str]:
+def check_info_versions(label: str, info: Mapping[str, Any]) -> list[str]:
+    """An Info.plist file's versions come from the build settings."""
     problems: list[str] = []
     if info.get("CFBundleShortVersionString") != "$(MARKETING_VERSION)":
         problems.append(
-            "widget Info.plist: CFBundleShortVersionString must be $(MARKETING_VERSION)"
+            f"{label} Info.plist: CFBundleShortVersionString must be $(MARKETING_VERSION)"
         )
     if info.get("CFBundleVersion") != "$(CURRENT_PROJECT_VERSION)":
-        problems.append("widget Info.plist: CFBundleVersion must be $(CURRENT_PROJECT_VERSION)")
+        problems.append(f"{label} Info.plist: CFBundleVersion must be $(CURRENT_PROJECT_VERSION)")
     if "UIBackgroundModes" in info:
-        problems.append("widget Info.plist declares background modes")
+        problems.append(f"{label} Info.plist declares background modes")
+    return problems
+
+
+def check_widget_info(info: Mapping[str, Any]) -> list[str]:
+    return check_info_versions("widget", info)
+
+
+def check_app_info(info: Mapping[str, Any]) -> list[str]:
+    """The app's Info.plist file: its versions and its one address scheme."""
+    problems = check_info_versions("app", info)
+    schemes = [
+        scheme
+        for url_type in info.get("CFBundleURLTypes", [])
+        for scheme in url_type.get("CFBundleURLSchemes", [])
+    ]
+    if schemes != [URL_SCHEME]:
+        problems.append(
+            f"app Info.plist: the address schemes are {schemes}, expected [{URL_SCHEME!r}]"
+        )
+    for key in ("NSUserActivityTypes", "LSApplicationQueriesSchemes", "NSAppTransportSecurity"):
+        if key in info:
+            problems.append(f"app Info.plist declares {key}")
+    return problems
+
+
+def check_share_settings(share: Mapping[str, str], label: str) -> list[str]:
+    """The share extension's identity: under the app's, and named as the app."""
+    problems: list[str] = []
+    if share.get("PRODUCT_BUNDLE_IDENTIFIER") != f"{BUNDLE_ID}.share":
+        problems.append(f"share extension {label}: bundle ID must be {BUNDLE_ID}.share")
+    if share.get("INFOPLIST_KEY_CFBundleDisplayName") != DISPLAY_NAME:
+        problems.append(
+            f"share extension {label}: the share sheet must show {DISPLAY_NAME!r}, "
+            f"not {share.get('INFOPLIST_KEY_CFBundleDisplayName')!r}"
+        )
+    return problems
+
+
+def check_share_info(info: Mapping[str, Any]) -> list[str]:
+    """The share extension's Info.plist: versions, and what it is offered for."""
+    problems = check_info_versions("share extension", info)
+    extension = info.get("NSExtension", {})
+    if extension.get("NSExtensionPointIdentifier") != "com.apple.share-services":
+        problems.append("share extension Info.plist: not a share extension")
+    rule = extension.get("NSExtensionAttributes", {}).get("NSExtensionActivationRule")
+    if rule != SHARE_ACTIVATION:
+        problems.append(
+            "share extension Info.plist: NSExtensionActivationRule must be one web link "
+            f"or text ({SHARE_ACTIVATION}), found {rule!r}"
+        )
     return problems
 
 
@@ -560,7 +637,10 @@ def readiness() -> list[str]:
             resolved.get((WIDGET_TARGET, config), {}),
             config,
         )
+        problems += check_share_settings(resolved.get((SHARE_TARGET, config), {}), config)
     problems += check_widget_info(_plist(WIDGET_INFO))
+    problems += check_app_info(_plist(APP_INFO))
+    problems += check_share_info(_plist(SHARE_INFO))
     version = parse_xcconfig(VERSION_XCCONFIG.read_text(encoding="utf-8")).get(
         "MARKETING_VERSION", ""
     )
@@ -586,7 +666,8 @@ def readiness() -> list[str]:
     entitlements = sorted(IOS.rglob("*.entitlements"))
     if len(entitlements) != 2:
         problems.append(
-            f"expected the app's and the widget's .entitlements, found {len(entitlements)}"
+            "expected the app's and the widget's .entitlements (the share extension "
+            f"has none), found {len(entitlements)}"
         )
     for path in entitlements:
         problems += check_entitlements(path.relative_to(ROOT).as_posix(), _plist(path))
@@ -661,6 +742,24 @@ def self_test() -> list[str]:
         "CFBundleShortVersionString": "$(MARKETING_VERSION)",
         "CFBundleVersion": "$(CURRENT_PROJECT_VERSION)",
     }
+    app_info = {**widget_info, "CFBundleURLTypes": [{"CFBundleURLSchemes": [URL_SCHEME]}]}
+    share = {
+        "PRODUCT_BUNDLE_IDENTIFIER": f"{BUNDLE_ID}.share",
+        "INFOPLIST_KEY_CFBundleDisplayName": DISPLAY_NAME,
+    }
+    share_info = {
+        **widget_info,
+        "NSExtension": {
+            "NSExtensionPointIdentifier": "com.apple.share-services",
+            "NSExtensionAttributes": {"NSExtensionActivationRule": dict(SHARE_ACTIVATION)},
+        },
+    }
+
+    def share_rule(rule: Any) -> dict[str, Any]:
+        extension = {**share_info["NSExtension"]}
+        extension["NSExtensionAttributes"] = {"NSExtensionActivationRule": rule}
+        return {**share_info, "NSExtension": extension}
+
     manifest: dict[str, Any] = {
         "NSPrivacyTracking": False,
         "NSPrivacyTrackingDomains": [],
@@ -770,6 +869,51 @@ def self_test() -> list[str]:
         (
             "widget hardcoded build",
             bool(check_widget_info({**widget_info, "CFBundleVersion": "1"})),
+        ),
+        ("app info ok", not check_app_info(app_info)),
+        (
+            "app hardcoded version",
+            bool(check_app_info({**app_info, "CFBundleShortVersionString": "1.0"})),
+        ),
+        ("app no scheme", bool(check_app_info(widget_info))),
+        (
+            "app second scheme",
+            bool(
+                check_app_info(
+                    {**app_info, "CFBundleURLTypes": [{"CFBundleURLSchemes": [URL_SCHEME, "qf"]}]}
+                )
+            ),
+        ),
+        (
+            "app queries schemes",
+            bool(check_app_info({**app_info, "LSApplicationQueriesSchemes": ["nflx"]})),
+        ),
+        ("share settings ok", not check_share_settings(share, "t")),
+        (
+            "share id",
+            bool(check_share_settings({**share, "PRODUCT_BUNDLE_IDENTIFIER": "x.share"}, "t")),
+        ),
+        (
+            "share name",
+            bool(
+                check_share_settings({**share, "INFOPLIST_KEY_CFBundleDisplayName": "Share"}, "t")
+            ),
+        ),
+        ("share info ok", not check_share_info(share_info)),
+        ("share offered for everything", bool(check_share_info(share_rule("TRUEPREDICATE")))),
+        (
+            "share offered for images",
+            bool(
+                check_share_info(
+                    share_rule(
+                        {**SHARE_ACTIVATION, "NSExtensionActivationSupportsImageWithMaxCount": 1}
+                    )
+                )
+            ),
+        ),
+        (
+            "share hardcoded build",
+            bool(check_share_info({**share_info, "CFBundleVersion": "1"})),
         ),
         (
             "first party ok",

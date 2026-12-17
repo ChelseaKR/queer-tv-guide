@@ -1,8 +1,8 @@
 import SwiftUI
 import GuideCore
 
-/// Every browse filter on one screen: worth it, where to watch, tropes,
-/// trigger warnings and recorded deaths. Changes apply as they are made;
+/// Every browse filter on one screen: worth it, where to watch, on the air,
+/// characters, tropes, trigger warnings and recorded deaths. Changes apply as they are made;
 /// the results button says how many shows the choice leaves.
 ///
 /// A scroll view of plain rows, not a `Form`: in a form, Xcode's
@@ -45,6 +45,41 @@ struct SearchFiltersView: View {
                             )
                         } label: {
                             PickerRow(title: "Sites", count: filters.watchHosts.count)
+                        }
+                    }
+
+                    FilterGroup(
+                        title: "On the air",
+                        footer: "Shows LezWatch.TV lists as still running. It is not a promise of a new episode this week: a show\u{2019}s own screen has its next episode when TVmaze lists one."
+                    ) {
+                        CheckRow(title: "Airing now", isOn: $filters.airingNow)
+                    }
+
+                    if !index.filterOptions.characterGenders.isEmpty || !index.filterOptions.characterSexualities.isEmpty {
+                        FilterGroup(
+                            title: "Characters",
+                            footer: "Shows with a listed character LezWatch.TV records that way. Pick from both and one character has to match both. A character with no gender or sexuality on record is never counted as any of these."
+                        ) {
+                            NavigationLink {
+                                FilterTermPicker(
+                                    title: "Gender",
+                                    explanation: "Shows with a character whose gender LezWatch.TV records as any you pick.",
+                                    terms: index.filterOptions.characterGenders.map { .init(id: $0.slug, name: $0.name, showCount: $0.showCount) },
+                                    selection: $filters.characterGenders
+                                )
+                            } label: {
+                                PickerRow(title: "Gender", count: filters.characterGenders.count)
+                            }
+                            NavigationLink {
+                                FilterTermPicker(
+                                    title: "Sexuality",
+                                    explanation: "Shows with a character whose sexuality LezWatch.TV records as any you pick.",
+                                    terms: index.filterOptions.characterSexualities.map { .init(id: $0.slug, name: $0.name, showCount: $0.showCount) },
+                                    selection: $filters.characterSexualities
+                                )
+                            } label: {
+                                PickerRow(title: "Sexuality", count: filters.characterSexualities.count)
+                            }
                         }
                     }
 

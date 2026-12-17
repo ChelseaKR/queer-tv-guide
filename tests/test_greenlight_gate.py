@@ -44,6 +44,10 @@ def installed() -> bool:
         return "SKIPPED: greenlight not installed" not in proc.stdout
 
 
+# Every bundle the app ships: the app, the widget and the share extension.
+TARGETS = ("QueerTVGuide", "QueerTVGuideWidgets", "QueerTVGuideShare")
+
+
 class GreenlightGateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
@@ -58,7 +62,7 @@ class GreenlightGateTests(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.src = self.tmp / "ios"
         self.src.mkdir()
-        for target in ("QueerTVGuide", "QueerTVGuideWidgets"):
+        for target in TARGETS:
             shutil.copytree(REPO / "ios" / target, self.src / target)
         self.out = self.tmp / "out"
 
@@ -70,7 +74,7 @@ class GreenlightGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as out:
             proc = run_gate(REPO / "ios", Path(out))
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
-            for target in ("QueerTVGuide", "QueerTVGuideWidgets"):
+            for target in TARGETS:
                 report = json.loads((Path(out) / f"{target}.json").read_text())
                 self.assertTrue(report["summary"]["passed"], target)
                 self.assertEqual(report["summary"]["critical"], 0, target)
@@ -118,6 +122,14 @@ class GreenlightGateTests(unittest.TestCase):
         (self.src / "QueerTVGuideWidgets" / "PrivacyInfo.xcprivacy").unlink()
         proc = run_gate(self.src, self.out)
         self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_share_extension_target_is_scanned_too(self) -> None:
+        manifest = self.src / "QueerTVGuideShare" / "PrivacyInfo.xcprivacy"
+        self.assertTrue(manifest.exists())
+        manifest.unlink()
+        proc = run_gate(self.src, self.out)
+        self.assertNotEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        self.assertIn("No PrivacyInfo.xcprivacy found in project", self.titles("QueerTVGuideShare"))
 
 
 class GreenlightSkipTests(unittest.TestCase):

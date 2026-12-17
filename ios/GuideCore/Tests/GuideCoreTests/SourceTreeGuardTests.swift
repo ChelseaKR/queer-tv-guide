@@ -158,7 +158,12 @@ final class SourceTreeGuardTests: XCTestCase {
         // which that package calls to ask Apple for the age range a state
         // law requires; the answer stays in memory. Combine: Apple's, for
         // its ObservableObject session.
-        let allowed: Set<String> = ["Foundation", "SwiftUI", "XCTest", "Observation", "GuideCore", "QueerTVGuide", "PackageDescription", "UIKit", "UserNotifications", "WidgetKit", "AgeAssurance", "DeclaredAgeRange", "PermissionKit", "Combine"]
+        // CoreSpotlight: Apple's, for listing the catalog in Spotlight on
+        // the device. AppIntents: Apple's, for the Shortcuts and Siri
+        // actions. UniformTypeIdentifiers: Apple's names for "a link" and
+        // "text", which the share extension and the Spotlight entries use.
+        // None of the three makes a request.
+        let allowed: Set<String> = ["Foundation", "SwiftUI", "XCTest", "Observation", "GuideCore", "QueerTVGuide", "PackageDescription", "UIKit", "UserNotifications", "WidgetKit", "AgeAssurance", "DeclaredAgeRange", "PermissionKit", "Combine", "CoreSpotlight", "AppIntents", "UniformTypeIdentifiers"]
         let importLine = try NSRegularExpression(pattern: #"^\s*(?:@testable\s+)?import\s+([A-Za-z_][A-Za-z0-9_]*)"#, options: [.anchorsMatchLines])
         var offenders: [String] = []
         for file in swiftFiles() {
@@ -308,7 +313,105 @@ final class SourceTreeGuardTests: XCTestCase {
         }
     }
 
-    // MARK: 5. The product name lives in two places that agree
+    /// The share extension is its own bundle with its own manifest. It
+    /// reads what was shared into memory, hands it to the app and closes,
+    /// so it declares nothing, and it has nowhere to keep or send a link:
+    /// no network call, no stored setting, no file, no pasteboard, no
+    /// shared container and no entitlement at all.
+    func testShareExtensionDeclaresNothingAndKeepsNothing() throws {
+        let root = Repo.iosRoot.appendingPathComponent("QueerTVGuideShare")
+        let url = root.appendingPathComponent("PrivacyInfo.xcprivacy")
+        let m = try XCTUnwrap(PropertyListSerialization.propertyList(from: try Data(contentsOf: url), format: nil) as? [String: Any])
+        XCTAssertEqual(m["NSPrivacyTracking"] as? Bool, false)
+        XCTAssertEqual((m["NSPrivacyTrackingDomains"] as? [Any])?.count, 0)
+        XCTAssertEqual((m["NSPrivacyCollectedDataTypes"] as? [Any])?.count, 0)
+        XCTAssertEqual((m["NSPrivacyAccessedAPITypes"] as? [Any])?.count, 0)
+
+        var text = ""
+        for file in swiftFiles() where file.path.contains("/QueerTVGuideShare/") { text += try read(file) }
+        XCTAssertFalse(text.isEmpty, "no share extension source was read")
+        XCTAssertEqual(Self.keepingOrSendingTokens(in: text), [])
+        XCTAssertTrue(text.contains("ShareIntake.handoffURL(for:"), "the extension hands over through the app's own scheme")
+
+        XCTAssertEqual(Repo.sourceFiles(extensions: ["entitlements"]).filter { $0.path.contains("/QueerTVGuideShare/") }, [], "the share extension needs no entitlement")
+        let project = try read(Repo.iosRoot.appendingPathComponent("project.yml"))
+        let target = try XCTUnwrap(project.range(of: "\n  QueerTVGuideShare:\n"))
+        let end = project.range(of: "\n  QueerTVGuideTests:\n", range: target.upperBound..<project.endIndex)?.lowerBound ?? project.endIndex
+        let definition = String(project[target.upperBound..<end])
+        XCTAssertFalse(definition.contains("entitlements"), "the share extension target declares entitlements")
+        XCTAssertFalse(definition.contains("application-groups"))
+        // What it is offered for: one web link, or text. Never everything.
+        XCTAssertTrue(definition.contains("NSExtensionActivationSupportsWebURLWithMaxCount: 1"))
+        XCTAssertTrue(definition.contains("NSExtensionActivationSupportsText: true"))
+        for wider in ["NSExtensionActivationSupportsImageWithMaxCount", "NSExtensionActivationSupportsFileWithMaxCount", "NSExtensionActivationSupportsMovieWithMaxCount", "NSExtensionActivationSupportsAttachmentsWithMaxCount", "NSExtensionActivationRule: TRUEPREDICATE", "NSExtensionJavaScriptPreprocessingFile"] {
+            XCTAssertFalse(definition.contains(wider), "the share extension asks for \(wider)")
+        }
+    }
+
+    /// Anything in `text` that could keep a shared link or send it on.
+    static func keepingOrSendingTokens(in text: String) -> [String] {
+        ["URLSession", "URLRequest", "UserDefaults", "@AppStorage", "FileManager", ".write(", "UIPasteboard", "SecItem", "NSUbiquitous", "containerURL", "CSSearchable", "NSUserActivity", "os_log", "Logger(", "print(", "NSLog", "modificationDate", "creationDate", "systemUptime"].filter { text.contains($0) }
+    }
+
+    /// Negative control: each way of keeping or sending a link is caught.
+    func testControlAShareExtensionThatKeepsOrSendsALinkIsCaught() {
+        XCTAssertEqual(Self.keepingOrSendingTokens(in: "let shared = await read(items)\nextensionContext?.completeRequest(returningItems: nil)\n"), [])
+        for line in ["UserDefaults.standard.set(url, forKey: \"last\")", "try data.write(to: file)", "URLSession.shared.data(from: url)", "UIPasteboard.general.url = url", "print(url)", "FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)"] {
+            XCTAssertFalse(Self.keepingOrSendingTokens(in: line).isEmpty, "not caught: \(line)")
+        }
+    }
+
+    /// The app is opened from outside through three doors: its own address
+    /// scheme (the share extension), a Spotlight entry, and an App Intent.
+    /// Each ends in `AppModel.open`, which takes an id or search words; the
+    /// shared link is matched and dropped, never stored.
+    func testASharedLinkIsNotStoredByTheApp() throws {
+        let model = try read(Repo.iosRoot.appendingPathComponent("QueerTVGuide/App/AppModel.swift"))
+        let start = try XCTUnwrap(model.range(of: "func openShared(_ url: URL) async {"))
+        let end = try XCTUnwrap(model.range(of: "\n    }\n", range: start.upperBound..<model.endIndex))
+        let body = String(model[start.upperBound..<end.lowerBound])
+        XCTAssertTrue(body.contains("CatalogRoute.route(forHandoff: url, in: snapshot)"))
+        XCTAssertEqual(Self.keepingOrSendingTokens(in: body), [])
+        XCTAssertFalse(body.contains("favorites"), "a shared link never touches favorites")
+        // The one address scheme, declared once, and no universal links
+        // (which would need an associated-domains entitlement and a host).
+        let project = try read(Repo.iosRoot.appendingPathComponent("project.yml"))
+        XCTAssertEqual(project.components(separatedBy: "CFBundleURLSchemes").count - 1, 1)
+        XCTAssertTrue(project.contains("              - \(ShareIntake.handoffScheme)\n"))
+        for file in Repo.sourceFiles(extensions: ["entitlements", "yml"]) {
+            XCTAssertFalse(try read(file).contains("associated-domains"), "\(file.lastPathComponent) asks for universal links")
+        }
+    }
+
+    /// An App Intent hands back nothing: no value, no dialog and no snippet,
+    /// so nothing sealed can be spoken by Siri or shown in Shortcuts. Every
+    /// one opens the app, where the answer is closed until it is tapped.
+    func testAppIntentsReturnNothingAndOpenTheApp() throws {
+        let text = try read(Repo.iosRoot.appendingPathComponent("QueerTVGuide/App/CatalogIntents.swift"))
+        XCTAssertEqual(Self.intentLeaks(in: text), [])
+        let intents = text.components(separatedBy: ": AppIntent {").count - 1
+        XCTAssertEqual(intents, 3, "OpenShowIntent, OpenCharacterIntent, LookUpSharedTextIntent")
+        XCTAssertEqual(text.components(separatedBy: "static var openAppWhenRun: Bool { true }").count - 1, intents)
+        XCTAssertEqual(text.components(separatedBy: "return .result()\n").count - 1, intents)
+        XCTAssertEqual(text.components(separatedBy: "-> some IntentResult {").count - 1, intents, "an intent's result carries no value or dialog")
+        // Entities show the catalog's own name and facts line.
+        XCTAssertEqual(text.components(separatedBy: "SpotlightCatalog.entry(for:").count - 1, 2)
+    }
+
+    /// Anything in an intents file that could say or show an answer, or
+    /// that reads what a person follows.
+    static func intentLeaks(in text: String) -> [String] {
+        ["ProvidesDialog", "ReturnsValue", "ShowsSnippetView", "IntentDialog(", "dialog:", "Presentation.death", "showDeaths", "deathsSummary", "deathPlacement", ".death", "cliches", "tropes", "favorites", "FavoritesStore", "IndexedEntity", "donate("].filter { text.contains($0) }
+    }
+
+    func testControlAnIntentThatSpeaksAnAnswerIsCaught() {
+        XCTAssertEqual(Self.intentLeaks(in: "func perform() async throws -> some IntentResult {\n    return .result()\n}\n"), [])
+        for line in ["func perform() async throws -> some IntentResult & ProvidesDialog {", "return .result(dialog: \"Yes\")", "let line = Presentation.death(character.death, name: name)", "let starred = model.favorites.entries"] {
+            XCTAssertFalse(Self.intentLeaks(in: line).isEmpty, "not caught: \(line)")
+        }
+    }
+
+    // MARK: 5. The product name lives in three places that agree
 
     // This guard file necessarily names the product, the old placeholder
     // and the rejected name in its own source (to describe what it's
@@ -331,7 +434,9 @@ final class SourceTreeGuardTests: XCTestCase {
             let n = try read(file).components(separatedBy: Self.productName).count - 1
             if n > 0 { hits.append("\(file.lastPathComponent) ×\(n)") }
         }
-        XCTAssertEqual(Set(hits), ["AppIdentity.swift ×1", "Product.xcconfig ×1"], "the product name must be spelled out only in AppIdentity.swift and as CFBundleDisplayName in Product.xcconfig; found: \(hits)")
+        // Share.xcconfig: the share extension's display name, which is what
+        // the share sheet shows under the app's icon.
+        XCTAssertEqual(Set(hits), ["AppIdentity.swift ×1", "Product.xcconfig ×1", "Share.xcconfig ×1"], "the product name must be spelled out only in AppIdentity.swift and as CFBundleDisplayName in Product.xcconfig and Share.xcconfig; found: \(hits)")
     }
 
     func testDisplayNameAndAppIdentityAgree() throws {
@@ -339,6 +444,8 @@ final class SourceTreeGuardTests: XCTestCase {
         XCTAssertTrue(identity.contains("static let displayName = \"\(Self.productName)\""), "AppIdentity.displayName is not the product name")
         let product = try read(Repo.iosRoot.appendingPathComponent("Config/Product.xcconfig"))
         XCTAssertTrue(product.split(separator: "\n").contains { $0.trimmingCharacters(in: .whitespaces) == "INFOPLIST_KEY_CFBundleDisplayName = \(Self.productName)" }, "CFBundleDisplayName is not the product name")
+        let share = try read(Repo.iosRoot.appendingPathComponent("Config/Share.xcconfig"))
+        XCTAssertTrue(share.split(separator: "\n").contains { $0.trimmingCharacters(in: .whitespaces) == "INFOPLIST_KEY_CFBundleDisplayName = \(Self.productName)" }, "the share sheet would not show the product name")
     }
 
     func testTheOldPlaceholderNameIsGone() throws {

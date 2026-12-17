@@ -142,8 +142,11 @@ jobs:
         run: |
           set -euo pipefail
           plutil -lint \
+            ios/QueerTVGuide/Info.plist \
             ios/QueerTVGuide/PrivacyInfo.xcprivacy \
             ios/QueerTVGuide/QueerTVGuide.entitlements \
+            ios/QueerTVGuideShare/Info.plist \
+            ios/QueerTVGuideShare/PrivacyInfo.xcprivacy \
             ios/QueerTVGuideWidgets/Info.plist \
             ios/QueerTVGuideWidgets/PrivacyInfo.xcprivacy \
             ios/QueerTVGuideWidgets/QueerTVGuideWidgets.entitlements
@@ -174,19 +177,29 @@ jobs:
           set -euo pipefail
           app="$RUNNER_TEMP/unsigned.xcarchive/Products/Applications/QueerTVGuide.app"
           appex="$app/PlugIns/QueerTVGuideWidgets.appex"
+          share="$app/PlugIns/QueerTVGuideShare.appex"
           version="$(plutil -extract CFBundleShortVersionString raw "$app/Info.plist")"
           build="$(plutil -extract CFBundleVersion raw "$app/Info.plist")"
           test "v${version}" = "$RELEASE_TAG"
           test "$(plutil -extract CFBundleShortVersionString raw "$appex/Info.plist")" = "$version"
           test "$(plutil -extract CFBundleVersion raw "$appex/Info.plist")" = "$build"
+          test "$(plutil -extract CFBundleShortVersionString raw "$share/Info.plist")" = "$version"
+          test "$(plutil -extract CFBundleVersion raw "$share/Info.plist")" = "$build"
           test "$(plutil -extract CFBundleDisplayName raw "$app/Info.plist")" = "Queer Frame"
           test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = "com.chelseakr.queertvguide"
           test "$(plutil -extract CFBundleIdentifier raw "$appex/Info.plist")" = "com.chelseakr.queertvguide.widgets"
+          test "$(plutil -extract CFBundleIdentifier raw "$share/Info.plist")" = "com.chelseakr.queertvguide.share"
+          # The share sheet shows the extension under the app's own name.
+          test "$(plutil -extract CFBundleDisplayName raw "$share/Info.plist")" = "Queer Frame"
+          test "$(plutil -extract NSExtension.NSExtensionPointIdentifier raw "$share/Info.plist")" = "com.apple.share-services"
+          # The one URL scheme the extension hands a shared link over on.
+          test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes json -o - "$app/Info.plist")" = '["queerframe"]'
           test "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$app/Info.plist")" = "false"
           # iPhone only (DECISIONS 0009): UIDeviceFamily is exactly [1].
           test "$(plutil -extract UIDeviceFamily json -o - "$app/Info.plist")" = "[1]"
           test -f "$app/PrivacyInfo.xcprivacy"
           test -f "$appex/PrivacyInfo.xcprivacy"
+          test -f "$share/PrivacyInfo.xcprivacy"
           test -f "$app/snapshot.v1.json"
           # Paid up front, no in-app purchase (DECISIONS 0003, 0011).
           test -z "$(find "$app" -name '*.storekit')"
@@ -194,14 +207,17 @@ jobs:
           test ! -e "$app/Frameworks"
           # Required-reason APIs in the binaries, against each manifest.
           # The app calls UserDefaults, so its binary must reference the
-          # class: that is the probe's positive control. The widget's
-          # manifest declares no API, so its binary must reference none.
+          # class: that is the probe's positive control. The widget's and
+          # the share extension's manifests declare no API, so neither
+          # binary may reference one.
           nm -u "$app/QueerTVGuide" > "$RUNNER_TEMP/app-symbols.txt"
           nm -u "$appex/QueerTVGuideWidgets" > "$RUNNER_TEMP/widget-symbols.txt"
+          nm -u "$share/QueerTVGuideShare" > "$RUNNER_TEMP/share-symbols.txt"
           python3 - "$RUNNER_TEMP/app-symbols.txt" "$RUNNER_TEMP/widget-symbols.txt" \
-            "$app/PrivacyInfo.xcprivacy" "$appex/PrivacyInfo.xcprivacy" <<'PY'
+            "$app/PrivacyInfo.xcprivacy" "$appex/PrivacyInfo.xcprivacy" \
+            "$RUNNER_TEMP/share-symbols.txt" "$share/PrivacyInfo.xcprivacy" <<'PY'
           import plistlib, re, sys
-          app_syms, widget_syms, app_manifest, widget_manifest = sys.argv[1:]
+          app_syms, widget_syms, app_manifest, widget_manifest, share_syms, share_manifest = sys.argv[1:]
           probes = {
               "NSPrivacyAccessedAPICategoryUserDefaults": r"_OBJC_CLASS_\$_NSUserDefaults\b",
               "NSPrivacyAccessedAPICategoryFileTimestamp": r"^\s*_(?:f|l)?stat(?:at)?(?:\$INODE64)?$|_getattrlist\b|NSFileModificationDate|NSFileCreationDate",
@@ -215,10 +231,10 @@ jobs:
           def used(path):
               text = open(path, encoding="utf-8").read()
               return {c for c, p in probes.items() if re.search(p, text, re.M)}
-          app_used, widget_used = used(app_syms), used(widget_syms)
-          print("app binary:", sorted(app_used), "widget binary:", sorted(widget_used))
+          app_used, widget_used, share_used = used(app_syms), used(widget_syms), used(share_syms)
+          print("app binary:", sorted(app_used), "widget binary:", sorted(widget_used), "share binary:", sorted(share_used))
           assert "NSPrivacyAccessedAPICategoryUserDefaults" in app_used, "the symbol probe found no UserDefaults in the app; the probe is broken"
-          missing = (app_used - declared(app_manifest)) | (widget_used - declared(widget_manifest))
+          missing = (app_used - declared(app_manifest)) | (widget_used - declared(widget_manifest)) | (share_used - declared(share_manifest))
           assert not missing, f"required-reason APIs in a binary whose manifest does not declare them: {sorted(missing)}"
           PY
           mkdir -p release

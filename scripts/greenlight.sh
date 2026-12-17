@@ -19,8 +19,8 @@
 # used; tests/test_greenlight_gate.py fails if this file mentions them in a
 # command line.
 #
-# Scope: ios/QueerTVGuide and ios/QueerTVGuideWidgets, each scanned as its
-# own project root. Not the repository root: Greenlight's privacy scanner
+# Scope: ios/QueerTVGuide, ios/QueerTVGuideWidgets and ios/QueerTVGuideShare,
+# each scanned as its own project root. Not the repository root: Greenlight's privacy scanner
 # greps every .swift file, tests included, and
 # ios/GuideCore/Tests/GuideCoreTests/SourceTreeGuardTests.swift names the
 # Required Reason APIs on purpose, which reads as undeclared use (false
@@ -54,7 +54,7 @@ set -euo pipefail
 GL_VERSION=v0.2.0
 GL_COMMIT=db0ec50f0f8bdefc8d3d4e525cb935f2ef9014c5
 GL_MODULE_HASH=h1:IqoEUPzz+JV4C0jd4Lfbg/VoHZRT+CBxNlOIDkXban4=
-GL_TARGETS="QueerTVGuide QueerTVGuideWidgets"
+GL_TARGETS="QueerTVGuide QueerTVGuideWidgets QueerTVGuideShare"
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 src="${GREENLIGHT_SRC:-$root/ios}"

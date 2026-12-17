@@ -1,9 +1,10 @@
 import AgeAssurance
+import CoreSpotlight
 import SwiftUI
 
 @main
 struct QueerTVGuideApp: App {
-    @State private var model = AppModel.live()
+    @State private var model = AppModel.shared
     @Environment(\.scenePhase) private var scenePhase
     /// This launch's app-store age signal, in memory only. See
     /// `AgeAssuranceSettings.swift`; nothing reads it but the session.
@@ -25,6 +26,19 @@ struct QueerTVGuideApp: App {
                     await model.refresh()
                     UpNextPublisher.publish(model)
                     await ReminderScheduler.reschedule(model)
+                    // The catalog's names for Spotlight, on this device
+                    // only, after everything the screens wait for.
+                    await SpotlightIndexer.index(model.snapshot)
+                }
+                // "Share" from another app: the share extension hands the
+                // link over in an address of the app's own scheme.
+                .onOpenURL { url in
+                    Task { await model.openShared(url) }
+                }
+                // A show or character picked in Spotlight.
+                .onContinueUserActivity(CSSearchableItemActionType) { activity in
+                    guard let identifier = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }
+                    Task { await model.openSpotlightItem(identifier) }
                 }
                 .task {
                     // "When the application is downloaded and launched."
@@ -58,7 +72,13 @@ struct RootTabView: View {
     /// Read once at launch and then held here, so a launch argument that
     /// sets the key (UI tests) decides the start without pinning it.
     @State private var onboardingSeen = UserDefaults.standard.bool(forKey: OnboardingView.seenKey)
+    @State private var tab = Tab.search
+    @Environment(AppModel.self) private var model
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    enum Tab: Hashable {
+        case search, favorites, about
+    }
 
     var body: some View {
         if onboardingSeen {
@@ -74,13 +94,20 @@ struct RootTabView: View {
     }
 
     private var tabs: some View {
-        TabView {
+        TabView(selection: $tab) {
             SearchView()
                 .tabItem { Label("Search", systemImage: "magnifyingglass") }
+                .tag(Tab.search)
             FavoritesView()
                 .tabItem { Label("Favorites", systemImage: "star") }
+                .tag(Tab.favorites)
             AboutView()
                 .tabItem { Label("About", systemImage: "info.circle") }
+                .tag(Tab.about)
+        }
+        // A screen asked for from outside the app opens on Search.
+        .onChange(of: model.pendingRoute, initial: true) { _, pending in
+            if pending != nil { tab = .search }
         }
         // Every scroll view and labeled value in every tab
         // (AccessibleStyle.swift).

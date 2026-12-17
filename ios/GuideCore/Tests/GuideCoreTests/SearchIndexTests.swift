@@ -251,3 +251,128 @@ final class SearchIndexTests: XCTestCase {
         XCTAssertEqual(SearchIndex(snapshot: s).filterOptions.tropes.map(\.slug), ["found-family", "slow-burn"])
     }
 }
+
+/// The two filters added in 1.1: a character's recorded gender or sexuality,
+/// and shows LezWatch.TV marks as on the air.
+final class SearchIndexCharacterAndAiringFilterTests: XCTestCase {
+    private func index(_ data: Data? = nil) throws -> SearchIndex {
+        SearchIndex(snapshot: try SnapshotDecoder().decode(try data ?? Repo.fixtureData()))
+    }
+
+    private func titles(_ shows: [Show]) -> [String] { shows.map(\.title) }
+
+    private func names(_ results: SearchIndex.SearchResults) -> [String] {
+        results.hits.map {
+            switch $0 {
+            case .show(let s): return "show:\(s.title)"
+            case .character(let c): return "char:\(c.name)"
+            }
+        }
+    }
+
+    func testGenderFilterKeepsShowsWithSuchACharacter() throws {
+        let index = try index()
+        XCTAssertEqual(titles(index.browse(filters: .init(characterGenders: ["transgender-woman"]))), ["The Cartographers"])
+        XCTAssertEqual(titles(index.browse(filters: .init(characterGenders: ["non-binary", "transgender-woman"]))), ["Salt & Ember", "The Cartographers"])
+        // Night Shift Radio lists no characters: it has no such character.
+        XCTAssertFalse(titles(index.browse(filters: .init(characterGenders: ["cisgender-woman"]))).contains("Night Shift Radio"))
+    }
+
+    func testSexualityFilterKeepsShowsWithSuchACharacter() throws {
+        let index = try index()
+        XCTAssertEqual(titles(index.browse(filters: .init(characterSexualities: ["bisexual"]))), ["Harbor Lights"])
+        XCTAssertEqual(titles(index.browse(filters: .init(characterSexualities: ["lesbian"]))), ["Harbor Lights", "The Cartographers"])
+    }
+
+    /// Both filters describe one character, not two.
+    func testGenderAndSexualityMustBeOnOneCharacter() throws {
+        let index = try index()
+        // The Cartographers has a lesbian (cisgender) and a transgender woman (queer).
+        XCTAssertEqual(titles(index.browse(filters: .init(characterGenders: ["transgender-woman"], characterSexualities: ["lesbian"]))), [])
+        XCTAssertEqual(titles(index.browse(filters: .init(characterGenders: ["transgender-woman"], characterSexualities: ["queer"]))), ["The Cartographers"])
+    }
+
+    func testACharacterHitMustItselfMatch() throws {
+        let index = try index()
+        let hits = names(index.search("cartographers", filters: .init(characterGenders: ["transgender-woman"])))
+        XCTAssertTrue(hits.contains("char:Thea Marsh"))
+        XCTAssertFalse(hits.contains("char:Odile Brandt"), "she is in a show that passes, and is not herself a match")
+        XCTAssertTrue(hits.contains("show:The Cartographers"))
+    }
+
+    /// Juno Adeyemi has no sexuality recorded: no sexuality filter finds
+    /// them, and no "not recorded" choice is offered.
+    func testAnUnrecordedValueIsNeverAValue() throws {
+        let index = try index()
+        for term in index.filterOptions.characterSexualities {
+            let hits = names(index.search("juno", filters: .init(characterSexualities: [term.slug])))
+            XCTAssertFalse(hits.contains("char:Juno Adeyemi"), term.slug)
+            XCTAssertFalse(titles(index.browse(filters: .init(characterSexualities: [term.slug]))).contains("Salt & Ember"), term.slug)
+        }
+        XCTAssertEqual(index.filterOptions.characterSexualities.map(\.slug).sorted(), ["bisexual", "lesbian", "queer"])
+        XCTAssertEqual(index.filterOptions.characterGenders.map(\.slug).sorted(), ["cisgender-woman", "non-binary", "transgender-woman"])
+    }
+
+    /// LezWatch.TV's own "Unknown" gender and "Undefined" sexuality arrive
+    /// as terms. They are not offered, and picking the slug by hand matches
+    /// nobody.
+    func testTheSourcesPlaceholdersAreNotValues() throws {
+        var data = try Repo.fixtureData()
+        data = try JSONEdit.edit(data) { root in
+            var taxonomies = root["taxonomies"] as! [String: Any]
+            var genders = taxonomies["genders"] as! [[String: Any]]
+            genders.append(["lwtv_id": 901, "slug": "unknown", "name": "Unknown", "count": 1])
+            taxonomies["genders"] = genders
+            var sexualities = taxonomies["sexualities"] as! [[String: Any]]
+            sexualities.append(["lwtv_id": 902, "slug": "undefined", "name": "Undefined", "count": 1])
+            taxonomies["sexualities"] = sexualities
+            root["taxonomies"] = taxonomies
+        }
+        // lwtv:character:205 Juno Adeyemi
+        data = try JSONEdit.editCharacter(data, index: 4) { character in
+            character["gender"] = ["slug": "unknown", "name": "Unknown"]
+            character["sexuality"] = ["slug": "undefined", "name": "Undefined"]
+        }
+        let index = try index(data)
+        XCTAssertFalse(index.filterOptions.characterGenders.map(\.slug).contains("unknown"))
+        XCTAssertFalse(index.filterOptions.characterSexualities.map(\.slug).contains("undefined"))
+        XCTAssertEqual(titles(index.browse(filters: .init(characterGenders: ["unknown"]))), [])
+        XCTAssertEqual(titles(index.browse(filters: .init(characterSexualities: ["undefined"]))), [])
+        // Control: a recorded value on the same character is found.
+        let recorded = try JSONEdit.editCharacter(data, index: 4) { character in
+            character["gender"] = ["slug": "non-binary", "name": "Non-Binary"]
+        }
+        XCTAssertEqual(titles(try self.index(recorded).browse(filters: .init(characterGenders: ["non-binary"]))), ["Salt & Ember"])
+    }
+
+    func testAiringNowKeepsOnlyShowsMarkedOnAir() throws {
+        let index = try index()
+        // Harbor Lights and Night Shift Radio are marked on air; The
+        // Cartographers ended; Salt & Ember's status is not recorded.
+        XCTAssertEqual(titles(index.browse(filters: .init(airingNow: true))), ["Harbor Lights", "Night Shift Radio"])
+        XCTAssertFalse(titles(index.browse(filters: .init(airingNow: true))).contains("Salt & Ember"), "unknown is not on air, and is not shown as off air either")
+    }
+
+    func testTheNewFiltersCountAsActive() {
+        XCTAssertTrue(SearchIndex.Filters().isEmpty)
+        XCTAssertEqual(SearchIndex.Filters(characterGenders: ["a", "b"], characterSexualities: ["c"], airingNow: true).activeCount, 4)
+        XCTAssertTrue(SearchIndex.Filters(characterGenders: ["a"]).filtersCharacters)
+        XCTAssertFalse(SearchIndex.Filters(airingNow: true).filtersCharacters)
+    }
+
+    func testOnTheBundledSnapshotTheFiltersOfferOnlyRecordedValues() throws {
+        let index = SearchIndex(snapshot: try SnapshotDecoder().decode(try Data(contentsOf: Repo.bundledSnapshot)))
+        let genders = index.filterOptions.characterGenders
+        let sexualities = index.filterOptions.characterSexualities
+        XCTAssertGreaterThan(genders.count, 5)
+        XCTAssertGreaterThan(sexualities.count, 5)
+        XCTAssertTrue(genders.allSatisfy { $0.showCount > 0 && !SearchIndex.unrecordedGenderSlugs.contains($0.slug) })
+        XCTAssertTrue(sexualities.allSatisfy { $0.showCount > 0 && !SearchIndex.unrecordedSexualitySlugs.contains($0.slug) })
+        for term in genders.prefix(3) {
+            XCTAssertEqual(index.browse(filters: .init(characterGenders: [term.slug])).count, term.showCount, term.slug)
+        }
+        let airing = index.browse(filters: .init(airingNow: true))
+        XCTAssertFalse(airing.isEmpty)
+        XCTAssertTrue(airing.allSatisfy { $0.years.onAir == .yes })
+    }
+}

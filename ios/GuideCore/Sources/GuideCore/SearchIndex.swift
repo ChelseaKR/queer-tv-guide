@@ -54,6 +54,19 @@ public struct SearchIndex: Sendable {
         /// (slugs). A show with no trigger warning listed is kept: "none
         /// listed" is not a level, and it is not hidden.
         public var hiddenTriggerWarnings: Set<String> = []
+        /// Only shows with a listed character whose recorded gender is one of
+        /// these (slugs), and only characters with one. Empty = no filter.
+        /// LezWatch.TV's "Unknown" is not a gender on record and is never
+        /// offered or matched (`unrecordedGenderSlugs`).
+        public var characterGenders: Set<String> = []
+        /// The same for a character's recorded sexuality. With both sets in
+        /// use, one character has to carry both: a show with a trans woman
+        /// and, separately, a bisexual character is not a show with a
+        /// bisexual trans woman.
+        public var characterSexualities: Set<String> = []
+        /// Only shows LezWatch.TV marks as on the air. A show whose status
+        /// it does not record is left out, never counted as off the air.
+        public var airingNow: Bool = false
 
         public init(
             worthIt: Set<WorthIt> = [],
@@ -61,7 +74,10 @@ public struct SearchIndex: Sendable {
             hasWatchLink: Bool = false,
             watchHosts: Set<String> = [],
             tropes: Set<String> = [],
-            hiddenTriggerWarnings: Set<String> = []
+            hiddenTriggerWarnings: Set<String> = [],
+            characterGenders: Set<String> = [],
+            characterSexualities: Set<String> = [],
+            airingNow: Bool = false
         ) {
             self.worthIt = worthIt
             self.noRecordedDeaths = noRecordedDeaths
@@ -69,7 +85,13 @@ public struct SearchIndex: Sendable {
             self.watchHosts = watchHosts
             self.tropes = tropes
             self.hiddenTriggerWarnings = hiddenTriggerWarnings
+            self.characterGenders = characterGenders
+            self.characterSexualities = characterSexualities
+            self.airingNow = airingNow
         }
+
+        /// Whether either character filter is on.
+        public var filtersCharacters: Bool { !characterGenders.isEmpty || !characterSexualities.isEmpty }
 
         public var isEmpty: Bool { activeCount == 0 }
 
@@ -78,6 +100,7 @@ public struct SearchIndex: Sendable {
         public var activeCount: Int {
             worthIt.count + (noRecordedDeaths ? 1 : 0) + (hasWatchLink ? 1 : 0)
                 + watchHosts.count + tropes.count + hiddenTriggerWarnings.count
+                + characterGenders.count + characterSexualities.count + (airingNow ? 1 : 0)
         }
     }
 
@@ -114,7 +137,18 @@ public struct SearchIndex: Sendable {
         public let tropes: [FilterTerm]
         /// Low, Medium, High, then any other level in the snapshot's order.
         public let triggerWarnings: [FilterTerm]
+        /// Genders recorded for at least one character, alphabetical, each
+        /// with how many shows list such a character. "Unknown" is left out.
+        public let characterGenders: [FilterTerm]
+        /// Sexualities likewise. "Undefined" is left out.
+        public let characterSexualities: [FilterTerm]
     }
+
+    /// LezWatch.TV's own placeholders for a value it has not recorded. They
+    /// arrive as terms like any other, and are never treated as one: the
+    /// filter does not offer them and no character matches on them.
+    public static let unrecordedGenderSlugs: Set<String> = ["unknown"]
+    public static let unrecordedSexualitySlugs: Set<String> = ["undefined"]
 
     private struct Entry: Sendable {
         let hit: Hit
@@ -177,7 +211,26 @@ public struct SearchIndex: Sendable {
             .enumerated()
             .sorted { (severity[$0.element.slug] ?? 3, $0.offset) < (severity[$1.element.slug] ?? 3, $1.offset) }
             .map(\.element)
-        self.filterOptions = FilterOptions(watchHosts: hosts, tropes: tropes, triggerWarnings: triggers)
+        var genderShows: [String: Set<Show.ID>] = [:]
+        var sexualityShows: [String: Set<Show.ID>] = [:]
+        for character in snapshot.characters {
+            let showIDs = character.shows.map(\.showID).filter { snapshot.show(id: $0) != nil }
+            if let slug = Self.recordedGender(character) { genderShows[slug, default: []].formUnion(showIDs) }
+            if let slug = Self.recordedSexuality(character) { sexualityShows[slug, default: []].formUnion(showIDs) }
+        }
+        func characterTerms(_ taxonomy: [TermCount], _ shows: [String: Set<Show.ID>]) -> [FilterTerm] {
+            taxonomy
+                .filter { !(shows[$0.slug] ?? []).isEmpty }
+                .map { FilterTerm(slug: $0.slug, name: $0.name, showCount: shows[$0.slug]?.count ?? 0) }
+                .sorted { Self.fold($0.name) < Self.fold($1.name) }
+        }
+        self.filterOptions = FilterOptions(
+            watchHosts: hosts,
+            tropes: tropes,
+            triggerWarnings: triggers,
+            characterGenders: characterTerms(snapshot.taxonomies.genders, genderShows),
+            characterSexualities: characterTerms(snapshot.taxonomies.sexualities, sexualityShows)
+        )
     }
 
     private static func entry(_ hit: Hit, primary: String, secondary: [String]) -> Entry {
@@ -236,13 +289,46 @@ public struct SearchIndex: Sendable {
         return DeathCoverage(hasCharacters: !cast.isEmpty, anyRecordedDeath: anyDeath)
     }
 
+    /// The character's gender slug, or `nil` when none is recorded
+    /// (no term, or LezWatch.TV's "Unknown").
+    static func recordedGender(_ character: Character) -> String? {
+        guard let slug = character.gender?.slug, !unrecordedGenderSlugs.contains(slug) else { return nil }
+        return slug
+    }
+
+    static func recordedSexuality(_ character: Character) -> String? {
+        guard let slug = character.sexuality?.slug, !unrecordedSexualitySlugs.contains(slug) else { return nil }
+        return slug
+    }
+
+    /// Whether `character` carries every character filter that is on. A
+    /// value that is not recorded matches nothing.
+    static func matches(_ character: Character, _ filters: Filters) -> Bool {
+        if !filters.characterGenders.isEmpty {
+            guard let slug = recordedGender(character), filters.characterGenders.contains(slug) else { return false }
+        }
+        if !filters.characterSexualities.isEmpty {
+            guard let slug = recordedSexuality(character), filters.characterSexualities.contains(slug) else { return false }
+        }
+        return true
+    }
+
     private func passes(_ hit: Hit, _ filters: Filters) -> Bool {
         guard !filters.isEmpty else { return true }
         switch hit {
         case .character(let c):
-            // Filters describe shows; a character hit passes if any of its shows passes.
-            return c.shows.compactMap { snapshot.show(id: $0.showID) }.contains { passes(.show($0), filters) }
+            // The character filters describe this character. The rest
+            // describe shows: a character hit passes them if any of its
+            // shows does.
+            guard Self.matches(c, filters) else { return false }
+            var showFilters = filters
+            showFilters.characterGenders = []
+            showFilters.characterSexualities = []
+            return c.shows.compactMap { snapshot.show(id: $0.showID) }.contains { passes(.show($0), showFilters) }
         case .show(let show):
+            if filters.airingNow {
+                guard show.years.onAir == .yes else { return false }
+            }
             if !filters.worthIt.isEmpty {
                 guard let w = show.ratings.worthItKnown, filters.worthIt.contains(w) else { return false }
             }
@@ -258,7 +344,10 @@ public struct SearchIndex: Sendable {
             if !filters.hiddenTriggerWarnings.isEmpty {
                 guard !show.triggers.contains(where: { filters.hiddenTriggerWarnings.contains($0.slug) }) else { return false }
             }
-            // Last: the one check that walks the cast.
+            // Last: the checks that walk the cast.
+            if filters.filtersCharacters {
+                guard snapshot.characters(inShow: show.id).contains(where: { Self.matches($0, filters) }) else { return false }
+            }
             if filters.noRecordedDeaths {
                 let coverage = deathCoverage(show)
                 guard coverage.hasCharacters, !coverage.anyRecordedDeath else { return false }

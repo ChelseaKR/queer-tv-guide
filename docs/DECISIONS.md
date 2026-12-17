@@ -2376,3 +2376,122 @@ No title, description, heading or URL changes.
 **Reversible.** Yes: set the price in App Store Connect, then the same
 constants.
 
+## 0073 — iPhone 1.1: ask from another app (2026-12-16)
+
+**Status: proposed. The owner approved the scope on 2026-12-16 (the 2.0
+plan, part 3, every recommended option); the sentences below and the review
+risk under "Share" are hers to accept before this merges.**
+
+Four ways in from outside the app, none of which adds a request, a host, an
+account or anything kept (0002).
+
+**Share.** A share extension, `ios/QueerTVGuideShare`, puts the app in the
+share sheet for a web link or plain text, and for nothing else (its
+activation rule lists those two types). It reads the shared link and title,
+hands them to the app on the app's own URL scheme (`queerframe`), and
+closes. It has no catalog, no entitlement, no App Group and no storage. Its
+privacy manifest declares nothing.
+
+- The app does the matching, in GuideCore (`ShareIntake`), as a pure
+  function. An IMDb id in the link must equal a show's `external_ids.imdb`.
+  A Netflix title id must be one a show's `watch_links` holds. Otherwise the
+  shared title must equal a show's `title` or one of its `alternate_names`,
+  whole, ignoring case and accents.
+- A match opens that show with the answer closed. Sharing a link never
+  opens a reveal.
+- No match opens Search with the shared text filled in and a sentence
+  saying the catalog has no record. It never says the show has no queer
+  characters: LezWatch.TV not listing a show is absence of a record, and it
+  is worded as that.
+- An id or a name that more than one show carries is not guessed at (two
+  IMDb ids and five names in the 2026-12-16 snapshot). It opens Search with
+  the text filled in and says there is more than one.
+- The link is read and dropped. It is not written to UserDefaults, a file
+  or the pasteboard, and it is not sent anywhere. `SourceTreeGuardTests`
+  fails if the extension gains storage or a network call, with a control
+  that proves the check can fail.
+- **Review risk.** A share extension has no public call that opens its
+  containing app. `NSExtensionContext.open` returns false there (measured,
+  iOS 26.5). The extension therefore asks the application object up the
+  responder chain to open the link, the long-standing way share extensions
+  do this. Apple does not document it. If review objects, or a later iOS
+  stops honoring it, the extension shows one sentence telling the person to
+  open the app and search, and the Shortcuts action below ("Look Up a
+  Shared Link or Title") is the documented route to the same matcher. The
+  extension can be removed without touching the rest of this entry.
+- The scheme is not a secret and any app can call it. What arrives on it is
+  treated as untrusted: only `share` is understood, only http and https
+  links are read, the text is cut to 2,000 characters before matching and
+  80 before it reaches Search, and the only thing it can do is open a show
+  or fill in Search.
+
+**Spotlight (#71).** The app indexes every show and character in the
+catalog on the device (Core Spotlight, an index of its own named
+`catalog`), so a search from the Home Screen finds them and opens the app
+on that screen, answer closed. An entry carries the name, other names, and
+one line: "TV show · years · network" or "Character in … · Played by …".
+
+- The index is built from the snapshot alone. Favorites and anything a
+  person follows are never indexed, so nothing in Spotlight says what
+  someone looks at (0063). A test reads the indexer's source for it.
+- No entry carries a death, a death-revealing tag or the show's "worth it"
+  verdict. A test changes every death record in a snapshot and requires the
+  entries to come out byte-identical.
+- The index is rebuilt only when the snapshot's digest changes.
+
+**Shortcuts and Siri (#72).** Three actions (App Intents): "Open a Show",
+"Open a Character", and "Look Up a Shared Link or Title". Each opens the
+app and returns nothing: no dialog, no snippet, no value for a later action
+to read. So nothing sealed can be spoken by Siri or shown on a locked
+phone. `SourceTreeGuardTests` fails on an intent that returns a value or a
+dialog. Siri is given phrases without a show's name in them and asks
+"Which show?", because suggested names would have to come from somewhere,
+and what a person follows is the one place they must not come from. This
+is new work on main. The old `feat/siri-shortcuts` branch is not used.
+
+**Two filters.** In the existing filter sheet:
+
+- "Airing now" keeps shows LezWatch.TV lists as still running (`on_air` is
+  yes: 206 of 2,299 shows on 2026-12-16). It does not mean an episode this
+  week, and the sheet says so. A show whose status is not recorded is not
+  "not airing": it is simply not in a list that requires a recorded yes.
+- "Gender" and "Sexuality" keep shows with a listed character LezWatch.TV
+  records that way. Pick from both and one character has to match both.
+  LezWatch.TV's own placeholders ("Unknown" gender, "Undefined" sexuality)
+  are what it writes when nothing is recorded. They are never offered as a
+  choice and never match one (the portfolio's absence rule). Romantic
+  orientation is not offered: 7,415 of 7,506 characters have none recorded.
+
+**Android.** None of this is built for Android. 0018's "parity with iOS"
+is amended for 1.1: iPhone first, Android follows only if Google Play
+reopens (owner, 2026-12-16, decision B of the 2.0 plan). The shared golden
+file is unchanged, so the ported search still agrees with GuideCore for
+every filter Android has.
+
+**Guards.** The product name is now allowed in a third file, the
+extension's build settings, because the share sheet shows the extension
+under the app's name. `make appstore`, `make greenlight` and the release
+workflow's read-back of the archive cover the extension: its version and
+build match the app's, its privacy manifest is present and empty, and its
+binary references no required-reason API. Three Apple frameworks join the
+import allowlist: CoreSpotlight, AppIntents and UniformTypeIdentifiers.
+
+**Not yet seen working.** Spotlight results, and a run from the Shortcuts
+app or Siri. In the iOS 26.5 simulator the system's index service never
+answered the app, for this index or for a write to the default one, and no
+result appeared. Shortcuts listed both shortcuts but could not run them
+("Couldn't find AppShortcutsProvider"), while the app's own lookup of that
+type succeeded and the system's link service refused the app's connection.
+`CatalogIntentsTests` runs each action inside the app instead. Both need a
+check on a device (a TestFlight build) before 1.1 is submitted; if either
+fails there, it is a defect in this entry's work, not a simulator quirk.
+
+**Owner steps.** A new App ID, `com.chelseakr.queertvguide.share`, with no
+capabilities, and a distribution provisioning profile for it, in the Apple
+developer portal. The App Store privacy label does not change. The privacy
+page on the website gets no new sentence from this entry: whether it should
+say that a shared link is read on the phone and dropped is hers to decide.
+
+**Reversible.** Yes. Each of the four is separate: remove the extension
+target and the URL scheme, delete the index (`deleteAllSearchableItems`),
+remove the intents file, remove the filter rows.

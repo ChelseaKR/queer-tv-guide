@@ -493,6 +493,14 @@ Outside the app:
   data and no episode titles (the file cannot carry either; `UpNextTests`),
   the data's date on every size, "Out of date" past the data cards' 48-hour
   promise, and TVmaze named as the schedule's source.
+- **Share extension** (`ios/QueerTVGuideShare/`, DECISIONS 0073) — in the
+  share sheet for a web link or text. It hands the link to the app and
+  closes: no catalog, no storage, no network, no entitlement. The app
+  matches it to a show and opens that show with the answer closed, or opens
+  Search with the text filled in.
+- **Spotlight and Shortcuts** (`SpotlightIndexer.swift`,
+  `CatalogIntents.swift`) — catalog shows and characters only, never
+  favorites; an entry or an action's result never carries a death.
 
 ## 5. Owner steps
 

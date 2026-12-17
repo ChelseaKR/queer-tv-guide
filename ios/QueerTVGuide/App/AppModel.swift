@@ -31,6 +31,18 @@ final class AppModel {
     /// showing the data's age redraws when it moves on.
     private(set) var clockReading: Date
 
+    /// A screen asked for from outside the app (the share sheet, Spotlight,
+    /// Shortcuts or Siri), waiting for Search to show it. It holds a show or
+    /// character id, or words for the Search field, and is cleared as soon
+    /// as it is shown. The shared link it came from is not kept.
+    private(set) var pendingRoute: PendingRoute?
+
+    struct PendingRoute: Equatable {
+        let route: CatalogRoute
+        /// So the same show asked for twice is shown twice.
+        let token = UUID()
+    }
+
     let favorites: FavoritesStore
     /// When the app may ask for a rating (`ReviewPromptPolicy`): local
     /// counters on this device, never sent anywhere.
@@ -41,6 +53,10 @@ final class AppModel {
     /// When the app last looked for new data, and whether coming back to it
     /// should (`ForegroundRefreshGate`). In memory only.
     private var refreshGate = ForegroundRefreshGate()
+    /// The first load, so a second caller waits for it instead of decoding
+    /// the file again (the app's own launch task, and an intent or a shared
+    /// link that arrives before it finishes).
+    private var initialLoad: Task<Void, Never>?
 
     init(
         store: SnapshotStore,
@@ -55,6 +71,10 @@ final class AppModel {
         self.now = now
         self.clockReading = now()
     }
+
+    /// The one model of the running app. The app's scene and the App Intents
+    /// (which the system can run before any screen exists) use the same one.
+    static let shared = AppModel.live()
 
     /// The bundled snapshot shipped inside the app, matched to
     /// `SnapshotStore.defaultDirectory()` for downloaded replacements.
@@ -133,6 +153,13 @@ final class AppModel {
     /// builds the search index off the main actor, so launch shows
     /// "Loading catalog…" instead of a frozen screen.
     func loadInitial() async {
+        if let initialLoad { return await initialLoad.value }
+        let task = Task { await self.loadOnce() }
+        initialLoad = task
+        await task.value
+    }
+
+    private func loadOnce() async {
         let store = self.store
         do {
             let (loaded, index) = try await Task.detached(priority: .userInitiated) {
@@ -151,6 +178,38 @@ final class AppModel {
         searchIndex = index
         loadState = .loaded
         readClock()
+    }
+
+    // MARK: Opened from outside (share sheet, Spotlight, Shortcuts, Siri)
+
+    /// Asks Search to show `route`. A show or character the snapshot does
+    /// not have is dropped: nothing opens, and nothing is said.
+    func open(_ route: CatalogRoute) {
+        guard let snapshot, let route = route.resolved(in: snapshot) else { return }
+        pendingRoute = PendingRoute(route: route)
+    }
+
+    /// An address of the app's own scheme, from the share extension: finds
+    /// the show it is about (`ShareIntake`) and opens it, answer closed, or
+    /// opens Search with the shared title. The address is read here and not
+    /// kept. Any other address does nothing.
+    func openShared(_ url: URL) async {
+        await loadInitial()
+        guard let snapshot, let route = CatalogRoute.route(forHandoff: url, in: snapshot) else { return }
+        open(route)
+    }
+
+    /// A Spotlight result was tapped: `identifier` is the entry's own
+    /// (`SpotlightCatalog`).
+    func openSpotlightItem(_ identifier: String) async {
+        await loadInitial()
+        guard let route = SpotlightCatalog.route(forIdentifier: identifier) else { return }
+        open(route)
+    }
+
+    /// Search has shown the pending route.
+    func routeShown(_ shown: PendingRoute) {
+        if pendingRoute == shown { pendingRoute = nil }
     }
 
     /// The app has come back to the foreground: re-reads the clock, and if

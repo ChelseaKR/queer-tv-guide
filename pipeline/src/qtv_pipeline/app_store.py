@@ -75,6 +75,7 @@ CAMPAIGNS = frozenset(
         "show",  # a show page's badge, below the character questions
         "shows",  # the shows index
         "airing",  # the airing-now page
+        "genre",  # the genre pages (genre_pages.py), off by default
         "notfound",  # the 404 page
         "press",  # the press page's "On the App Store" link
         "llms",  # /llms.txt, the file written for AI assistants (the owner's W1, 2026-11-18)

@@ -1,0 +1,25 @@
+{% extends "base.html.j2" %}
+{#- The genre hub (genre_pages.py). #}
+{% block head_extra %}{% if robots %}
+<meta name="robots" content="{{ robots }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+{%- endblock %}
+{% block content %}
+<h1>Queer TV by genre</h1>
+<p class="opening">Pick a genre to see the shows with queer characters that LezWatch.TV files under it. No page here names a character or says who dies.</p>
+<ul class="shows">
+{%- for g in genres %}
+<li><a href="{{ base_url }}/genres/{{ g.slug }}/">{{ g.name }}</a> ({{ g.entries|length }} {{ 'show' if g.entries|length == 1 else 'shows' }})</li>
+{%- endfor %}
+</ul>
+{% if app_store_url %}
+{{ app_store_block|safe }}
+{% endif %}
+<p><a href="{{ base_url }}/shows/">Every show with a page, A to Z</a></p>
+{% endblock %}

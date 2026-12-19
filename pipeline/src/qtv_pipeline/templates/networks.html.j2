@@ -1,0 +1,25 @@
+{% extends "base.html.j2" %}
+{#- The streaming-service hub (network_pages.py). #}
+{% block head_extra %}{% if robots %}
+<meta name="robots" content="{{ robots }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+{%- endblock %}
+{% block content %}
+<h1>Queer TV by streaming service</h1>
+<p class="opening">Pick a service to see the shows with queer characters that first aired there, as LezWatch.TV records them. A show may stream somewhere else now. No page here names a character or says who dies.</p>
+<ul class="shows">
+{%- for s in services %}
+<li><a href="{{ base_url }}/networks/{{ s.slug }}/">{{ s.name }}</a> ({{ s.entries|length }} {{ 'show' if s.entries|length == 1 else 'shows' }})</li>
+{%- endfor %}
+</ul>
+{% if app_store_url %}
+{{ app_store_block|safe }}
+{% endif %}
+<p><a href="{{ base_url }}/shows/">Every show with a page, A to Z</a></p>
+{% endblock %}

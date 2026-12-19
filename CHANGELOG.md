@@ -11,6 +11,14 @@ snapshot, would notice.
 
 ## [Unreleased]
 
+### Added (switched off)
+
+- Website: pages of queer TV by streaming service, `/networks/` and one per
+  service (Netflix, Prime Video, Hulu and five more), built from the
+  snapshot. They are off by default, so the live site does not change; the
+  switch can also build them held back from search (DECISIONS 0075,
+  proposed).
+
 ### Changed
 
 - The app costs $0.99 once in the US (it was $4.99). The website, the store

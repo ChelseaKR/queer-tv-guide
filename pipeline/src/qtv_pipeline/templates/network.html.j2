@@ -1,0 +1,30 @@
+{% extends "base.html.j2" %}
+{#- One streaming service's queer shows (network_pages.py). Link-preview
+    tags as on the airing page (DECISIONS 0064). No image. #}
+{% block head_extra %}{% if robots %}
+<meta name="robots" content="{{ robots }}">{% endif %}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="{{ site_name }}">
+<meta property="og:title" content="{{ title }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:card" content="summary">
+{%- endblock %}
+{% block content %}
+<h1>Queer TV shows that first aired on {{ service.name }}</h1>
+<p class="opening">LezWatch.TV lists queer characters in {{ service.entries|length }} {{ 'show' if service.entries|length == 1 else 'shows' }} that first aired on {{ service.name }}. LezWatch.TV covers queer women, non-binary and trans characters, so this list does not cover shows whose only queer characters are cisgender gay and bisexual men.</p>
+<p>This is where each show first aired, as LezWatch.TV records it. It may stream somewhere else now, or not where you live.</p>
+<p>No spoilers: this page names no character and says nothing about who dies. {{ built }} of these shows {{ 'has' if built == 1 else 'have' }} a page here (the linked titles) that keeps that answer closed until you open it; for the rest, the link goes to LezWatch.TV.</p>
+<h2 id="a-to-z">{{ service.name }} shows, A to Z</h2>
+<ul class="shows">
+{%- for e in service.entries %}
+{%- set count = 'one queer character' if e.listed == 1 else e.listed ~ ' queer characters' %}
+<li>{% if e.own_page %}<a href="{{ e.url }}">{{ e.title }}</a>{% else %}{{ e.title }}{% endif %}{% if e.years %}, {{ e.years }}{% endif %}. {% if e.own_page %}LezWatch.TV lists {{ count }}.{% else %}<a href="{{ e.url }}">LezWatch.TV lists {{ count }}</a>.{% endif %}</li>
+{%- endfor %}
+</ul>
+{% if app_store_url %}
+{{ app_store_block|safe }}
+{% endif %}
+<p><a href="{{ base_url }}/networks/">Other streaming services</a> &middot; <a href="{{ base_url }}/shows/">Every show with a page, A to Z</a></p>
+{% endblock %}

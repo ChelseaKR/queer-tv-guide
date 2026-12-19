@@ -2376,3 +2376,52 @@ No title, description, heading or URL changes.
 **Reversible.** Yes: set the price in App Store Connect, then the same
 constants.
 
+
+## 0076 — Queer TV by genre, built behind a switch that is off (2026-12-19)
+
+**Status: proposed (agent, 2026-12-19). Renumber at merge if 0073 to 0075
+land first with another number. Nothing on the live site changes while the
+switch is off; turning it on, and opening it to search, are the owner's
+calls.**
+
+**Why.** People search for a genre with a queer word in front ("lesbian
+sci-fi shows", "queer horror series", "sapphic period dramas"), and no page
+on this site answers that. The snapshot already holds what such a page
+needs: LezWatch.TV's genres for every show. On the 2026-12-19 snapshot the
+twelve genres chosen have 45 to 250 shows with a LezWatch.TV-listed
+character each: Crime 250, Romance 238, Anime 221, Animation 175, Sci-Fi
+137, Period Piece 133, Fantasy 122, Teen 89, Supernatural 82, Horror 76,
+Medical 57 and Superhero 45. Drama (1,235) and Comedy (761) are left out
+because a list that size answers no search; Adult and Children's are left
+out on purpose.
+
+**Decision.** `genre_pages.py` builds `/genres/` (the genres, most shows
+first) and `/genres/<genre>/` (every show LezWatch.TV files under it, A to
+Z), from the snapshot and nothing else. `MODE` is the switch, also
+`--genre-pages` on the command line:
+
+- `off` (the default): nothing is built, linked or listed; the site is the
+  same bytes as before (checked on the 2026-12-19 snapshot: all 369 files
+  identical to a build from `main`).
+- `held`: built, linked from the shows index, `noindex,follow`, out of the
+  sitemap, as 0028 holds show pages.
+- `open`: in the sitemap after the findings and press pages, no robots tag.
+
+`index_problems` holds these pages to the show pages' rule
+(`show_pages.HELD_DIRS`), so a build whose sitemap and robots tags disagree
+is refused.
+
+**What a page says.** A heading in the words of the search ("Queer sci-fi
+TV shows"), one sentence on LezWatch.TV's scope, one saying a show can be
+under more than one genre, then the shows: the title (linked to its show
+page when one is built, otherwise "LezWatch.TV lists N queer characters"
+links to LezWatch.TV), the show's years when known, and the character
+count. No character, trope, episode or death count, and A to Z order, so a
+test swaps every death record and asserts no byte changes. A missing year
+shortens the line. The App Store block uses a new campaign token, `genre`.
+
+**When to open it.** Not while 0028's click rule and the Search Console
+recovery read (0067) are unmet; a family of thirteen list pages is the kind
+of change 0028 hedges against. `held` is safe to deploy at any time.
+
+**Reversible.** Yes: `MODE = "off"`.

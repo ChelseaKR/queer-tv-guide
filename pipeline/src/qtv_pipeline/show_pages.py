@@ -191,7 +191,7 @@ import re
 import sys
 import unicodedata
 import urllib.parse
-from collections.abc import Iterable, Set
+from collections.abc import Iterable, Sequence, Set
 from dataclasses import dataclass
 from html.parser import HTMLParser
 from pathlib import Path
@@ -347,6 +347,9 @@ INDEX_SECOND_BATCH: frozenset[int] = frozenset(
 INDEX_EXTRA_IDS: frozenset[int] = INDEX_FIRST_BATCH | INDEX_SECOND_BATCH
 INDEX_MIN_LISTED: int | None = None
 ROBOTS_HOLD = "noindex,follow"
+# The directories whose pages ``index_problems`` holds to the 0028 rule: the
+# show pages, and the genre pages (genre_pages.py) when they are built.
+HELD_DIRS = ("shows/", "genres/")
 # The airing-now page (airing_page.py, DECISIONS 0033), built with the show pages.
 AIRING_PATH = "airing/index.html"
 # Pages site_index.py always publishes beside the home page, so the sitemap
@@ -1915,11 +1918,13 @@ def render_index(
     app_store_live: bool = False,
     featured: list[dict[str, Any]] | None = None,
     airing: bool = False,
+    genres: bool = False,
 ) -> str:
     """The shows index: the hand-picked shows first (``featured``), then every
     show A to Z under a letter heading, with a list of letters to jump to.
     The structured data lists every show in the published order. ``airing``
-    adds the link to the airing-now page (DECISIONS 0033)."""
+    adds the link to the airing-now page (DECISIONS 0033), ``genres`` the
+    link to the genre pages (genre_pages.py)."""
     canonical = f"{base_url}/shows/"
     crumbs = [(SITE_NAME, f"{base_url}/"), ("Shows", canonical)]
     first = first_character_years(doc)
@@ -1959,6 +1964,7 @@ def render_index(
         ),
         total=len(shows),
         airing_url=f"{base_url}/airing/" if airing else None,
+        genres_url=f"{base_url}/genres/" if genres else None,
         featured=[_index_entry(s, first) for s in featured or []],
         groups=[
             {**g, "shows": [_index_entry(s, first) for s in g["shows"]]}
@@ -1974,10 +1980,12 @@ def render_sitemap(
     base_url: str,
     indexed: set[str] | None = None,
     airing: bool = False,
+    extra: Sequence[str] = (),
 ) -> str:
     """The home page (site_index.py, always published) first, the shows
     index, the airing-now page when ``airing`` (DECISIONS 0033), the findings
-    and press pages (site_index.py, always published; DECISIONS 0042), then
+    and press pages (site_index.py, always published; DECISIONS 0042), the
+    ``extra`` URLs (the open genre pages, genre_pages.py), then
     each show in ``indexed`` (``indexed_show_ids``; None means every show) in
     the published order."""
     urls = [
@@ -1985,6 +1993,7 @@ def render_sitemap(
         f"{base_url}/shows/",
         *([f"{base_url}/airing/"] if airing else []),
         *(f"{base_url}/{path}" for path in ALWAYS_LISTED),
+        *extra,
         *(f"{base_url}/shows/{s['slug']}/" for s in shows if indexed is None or s["id"] in indexed),
     ]
     if len(urls) > SITEMAP_MAX_URLS:
@@ -2046,7 +2055,10 @@ def index_problems(files: dict[str, str], *, base_url: str) -> list[str]:
     ``ROBOTS_HOLD``. Every show URL in the sitemap must be a page in
     ``files``, and the home page and the shows index must be listed. The
     airing-now page (DECISIONS 0033), when built, must be listed and carry
-    no robots tag, and the sitemap must not list it when it is not built."""
+    no robots tag, and the sitemap must not list it when it is not built.
+    The genre pages (genre_pages.py) follow the show pages' rule: listed
+    means no robots tag, left out means exactly ``ROBOTS_HOLD``, and the
+    sitemap lists none that is not built."""
     locs = _sitemap_locs(files["sitemap.xml"])
     listed = set(locs)
     problems: list[str] = []
@@ -2062,7 +2074,7 @@ def index_problems(files: dict[str, str], *, base_url: str) -> list[str]:
     problems += _airing_problems(files, listed, base_url)
     pages: set[str] = set()
     for path, text in sorted(files.items()):
-        if not (path.startswith("shows/") and path.endswith("/index.html")):
+        if not (path.startswith(HELD_DIRS) and path.endswith("/index.html")):
             continue
         probe = _HeadProbe()
         probe.feed(text)
@@ -2081,7 +2093,7 @@ def index_problems(files: dict[str, str], *, base_url: str) -> list[str]:
     problems += [
         f"the sitemap lists {u}, which is not a page of this build"
         for u in locs
-        if u.startswith(f"{base_url}/shows/") and u not in pages
+        if u.startswith(tuple(f"{base_url}/{d}" for d in HELD_DIRS)) and u not in pages
     ]
     return problems
 
@@ -2106,9 +2118,16 @@ def render_site(
     limit: int = DEFAULT_LIMIT,
     pinned: list[Pin] | None = None,
     airing: bool = True,
+    genres: str | None = None,
 ) -> dict[str, str]:
     """Every file of the site, as ``{relative path: text}``; writes nothing.
-    ``airing`` builds the airing-now page (DECISIONS 0033) and links to it."""
+    ``airing`` builds the airing-now page (DECISIONS 0033) and links to it.
+    ``genres`` is the genre pages' mode, "off", "held" or "open"
+    (genre_pages.py; None means ``genre_pages.MODE``)."""
+    # Imported here: genre_pages builds on this module's helpers.
+    from qtv_pipeline import genre_pages
+
+    genre_mode = genre_pages.check_mode(genre_pages.MODE if genres is None else genres)
     base = _clean_base_url(base_url)
     if not isinstance(doc, dict):
         raise ShowPagesError("the snapshot file is not a JSON object")
@@ -2119,6 +2138,10 @@ def render_site(
         raise ShowPagesError("no show has a listed character; nothing to build")
     pinned_ids = {p.lezwatch_id for p in pinned or []}
     indexed = indexed_show_ids(shows, pinned, _listed_characters(doc))
+    built = {s["id"]: f"{base}/shows/{s['slug']}/" for s in shows}
+    genre_files = genre_pages.render_genres(
+        doc, base_url=base, built=built, app_store_live=app_store_live, mode=genre_mode
+    )
     files = {
         "shows/index.html": render_index(
             doc,
@@ -2127,6 +2150,7 @@ def render_site(
             app_store_live=app_store_live,
             featured=[s for s in shows if s["lwtv_id"] in pinned_ids],
             airing=airing,
+            genres=bool(genre_files),
         )
     }
     if airing:
@@ -2136,9 +2160,10 @@ def render_site(
         files[AIRING_PATH] = airing_page.render_airing(
             doc,
             base_url=base,
-            built={s["id"]: f"{base}/shows/{s['slug']}/" for s in shows},
+            built=built,
             app_store_live=app_store_live,
         )
+    files.update(genre_files)
     index = cast_index(doc)
     for i, show in enumerate(shows):
         # Decoded on disk, encoded in every URL (``slug_dir``). _drop_bad_slugs
@@ -2154,7 +2179,17 @@ def render_site(
             index=index,
             indexed=show["id"] in indexed,
         )
-    files["sitemap.xml"] = render_sitemap(doc, shows, base_url=base, indexed=indexed, airing=airing)
+    # ``extra`` only when there is some, so the call is unchanged while the
+    # genre pages are off or held.
+    extra = genre_pages.urls(genre_files, base) if genre_mode == "open" else []
+    files["sitemap.xml"] = render_sitemap(
+        doc,
+        shows,
+        base_url=base,
+        indexed=indexed,
+        airing=airing,
+        **({"extra": extra} if extra else {}),
+    )
     files["robots.txt"] = render_robots(base_url=base)
     problems = index_problems(files, base_url=base)
     if problems:
@@ -2172,6 +2207,7 @@ def build_site(
     app_store_live: bool = False,
     limit: int = DEFAULT_LIMIT,
     pinned: list[Pin] | None = None,
+    genres: str | None = None,
 ) -> list[Path]:
     """Write the pages, the sitemap and robots.txt under ``out_dir``; return the files.
 
@@ -2180,7 +2216,12 @@ def build_site(
     reaches the Pages artifact.
     """
     files = render_site(
-        doc, base_url=base_url, app_store_live=app_store_live, limit=limit, pinned=pinned
+        doc,
+        base_url=base_url,
+        app_store_live=app_store_live,
+        limit=limit,
+        pinned=pinned,
+        genres=genres,
     )
     written: list[Path] = []
     made_dirs: list[Path] = []
@@ -2213,6 +2254,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--notice-on-failure", action="store_true")
     parser.add_argument("--pinned", type=Path, default=DEFAULT_PINNED_PATH)
     parser.add_argument("--no-pinned", action="store_true")
+    parser.add_argument("--genre-pages", choices=("off", "held", "open"), default=None)
     args = parser.parse_args(argv)
     try:
         doc = json.loads(args.snapshot.read_text(encoding="utf-8"))
@@ -2224,6 +2266,7 @@ def main(argv: list[str]) -> int:
             app_store_live=live_or_false(args.app_store_live),
             limit=args.limit,
             pinned=pinned,
+            genres=args.genre_pages,
         )
     except Exception as exc:  # the soft mode must hold for any problem
         if args.notice_on_failure:

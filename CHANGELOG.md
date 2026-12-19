@@ -11,6 +11,14 @@ snapshot, would notice.
 
 ## [Unreleased]
 
+### Added (switched off)
+
+- Website: pages of queer TV by genre, `/genres/` and one per genre
+  (Sci-Fi, Horror, Anime, Period Piece and eight more), built from the
+  snapshot. They are off by default, so the live site does not change; the
+  switch can also build them held back from search (DECISIONS 0076,
+  proposed).
+
 ### Changed
 
 - The app costs $0.99 once in the US (it was $4.99). The website, the store

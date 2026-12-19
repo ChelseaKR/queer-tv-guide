@@ -48,7 +48,7 @@ decisions live in `docs/DECISIONS.md` and `docs/adr/` (one number sequence,
 | Code Quality | Applies — gap tracked in #20 |
 | Security & Supply-Chain | Applies — gap tracked in #19 |
 | CI/CD | Applies — gap tracked in #18 |
-| Release & Versioning | Applies — gap tracked in #21 (release-producing: the App Store app and the nightly snapshot; nothing released yet) |
+| Release & Versioning | Applies — gap tracked in #21 (release-producing: the App Store app, released as `v1.0.0` to `v1.0.2` through `ios-release.yml`, and the nightly snapshot) |
 | Observability | Applies — gap tracked in #19 (pipeline: Tier C; the app emits no telemetry by design, DECISIONS 0002; the no-credentials-in-logs gate, OBS-11, is part of #19) |
 | Performance | Applies — gap tracked in #36 (scoped conservatively by the portfolio registry; the only hosted route is a static data file and a one-page index, so an N/A is proposed there) |
 | Accessibility | Applies — gap tracked in #22 (native app: automated audit, human VoiceOver walkthrough pending; HTML: Pages and privacy pages) |
@@ -57,7 +57,7 @@ decisions live in `docs/DECISIONS.md` and `docs/adr/` (one number sequence,
 | Documentation | Applies — gap tracked in #26 |
 | Quality & Metrics | Applies — `DEFINITION_OF_DONE.md`, the PR checklist, and the metrics ledger in `docs/ROADMAP.md` |
 | AI Development Measurement | Applies — no per-repository gate; delivery and quality-debt metrics come from the portfolio's `delivery_metrics.py` and are never used as gates |
-| Incident Response | Applies — gap tracked in #27 (no incidents to date) |
+| Incident Response | Applies — `docs/incidents/` (process, postmortem template checked by `tests/test_incident_postmortems.py`); the `incident` and `sev1`–`sev4` labels exist (#27, closed) |
 | Data Governance | Applies — gap tracked in #25 (L1 public data; actor sexuality and gender are never stored) |
 
 The code is licensed under the [Elastic License 2.0](LICENSE). The published

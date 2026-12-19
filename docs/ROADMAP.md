@@ -17,12 +17,12 @@ release declaration (REL-01). Values live here; the rigor lives in
 | Pipeline types [CQ-06] | 0 errors, `mypy --strict` | `make -C pipeline type` | AUTO | Chelsea |
 | Lockfile fresh [CQ-09] | `uv lock --check` passes | `make pipeline` | AUTO | Chelsea |
 | GuideCore tests | all pass (no coverage floor yet, #20) | `swift test`, `make guidecore` | AUTO | Chelsea |
-| Actions SHA-pinned [SEC-25] | 100% | zizmor `unpinned-uses` (waivers for `ci.yml` #11, `snapshot.yml` #12) | AUTO | Chelsea |
+| Actions SHA-pinned [SEC-25] | 100% | zizmor `unpinned-uses`, `make workflows` (no waivers, `.github/zizmor.yml`) | AUTO | Chelsea |
 | Secrets [SEC-17/18/19] | 0 findings | gitleaks (history and tree), weekly TruffleHog over all tiers | AUTO | Chelsea |
 | SAST [SEC-07] | 0 unwaived WARNING/ERROR | semgrep, `make sast` | AUTO | Chelsea |
 | Dependency CVEs [SEC-11/13] | 0 known | pip-audit (hashed lock export), osv-scanner (`uv.lock`) | AUTO | Chelsea |
 | Workflow SAST [CICD-19] | 0 at medium or above | zizmor, `make workflows` | AUTO | Chelsea |
-| `make verify` ≡ CI [CICD-27] | identical targets | `tests/test_ci_parity.py` (pipeline and guidecore pending #11) | AUTO | Chelsea |
+| `make verify` ≡ CI [CICD-27] | identical targets | `tests/test_ci_parity.py` | AUTO | Chelsea |
 | No credentials or personal data in logs [OBS-11] | 0 | semgrep rule `.semgrep/no-sensitive-values-in-logs.yml` | AUTO | Chelsea |
 | Snapshot schema-valid [DG-03] | every build | `qtv build` refuses to write an invalid snapshot | AUTO | Chelsea |
 | App privacy premise | one host, no third-party code, privacy manifest empty | `SourceTreeGuardTests` | AUTO | Chelsea |
@@ -73,6 +73,7 @@ release declaration (REL-01). Values live here; the rigor lives in
 
 Release-producing: the App Store app (`MARKETING_VERSION` in
 `ios/Config/Shared.xcconfig`) and the nightly snapshot (versioned by
-`schema_version` and `content_digest`; dataset versioning is #12). Nothing has
-been released or tagged. The release model is #21. Supported versions are
+`schema_version` and `content_digest`; dataset versioning is #12). The app is
+released from signed `vX.Y.Z` tags through `.github/workflows/ios-release.yml`
+(`v1.0.0` to `v1.0.2` so far); what remains of the release model is #21. Supported versions are
 stated in `SECURITY.md`.

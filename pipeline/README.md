@@ -119,9 +119,16 @@ shaped differently or cut short can never read as "everything was deleted".
 When the cache already agrees with the list, reconciling costs no requests. A
 `--full` run ignores the cursor; the workflow's manual `full` input starts one.
 
-TVmaze is refreshed for a show when it has never been fetched, when its cached
-status is not `Ended`, or when `/updates/shows` reports a newer `updated`
-stamp than the cached record.
+TVmaze is refreshed for a show (`tvmaze._needs_refresh`) when it has never been
+fetched or its last attempt found no TVmaze show, when its cached status is
+anything but `Ended`, `Canceled` or `To Be Determined`, or when its TVmaze id is
+in `/updates/shows?since=week`, the shows TVmaze changed in the last seven days.
+The run does not compare `updated` stamps. A `--full` run refreshes every show
+and does not ask `/updates/shows`. Two limits follow (#57): an ended show whose
+TVmaze record changed during a gap of more than seven days between successful
+runs is not refreshed until it changes again, and an `/updates/shows` answer
+that is not a JSON object is read as "nothing changed". The tests in
+`tests/test_tvmaze_refresh.py` pin this rule.
 
 The cache directory is the mirror. In CI it is restored from and saved to the
 rolling release as `mirror-cache.tar.gz`, so a nightly run is incremental and a

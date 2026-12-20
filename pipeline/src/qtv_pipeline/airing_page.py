@@ -105,6 +105,11 @@ class Airing:
     season: int | None
     number: int | None
     listed: int
+    # The snapshot's show id and TVmaze's page for the show (never an
+    # episode's page: its address carries the episode name). Read only by
+    # the calendar file (airing_calendar.py); the page never prints them.
+    show_id: str = ""
+    tvmaze_url: str | None = None
 
 
 @dataclass(frozen=True)
@@ -145,6 +150,11 @@ def _airdate(show: dict[str, Any]) -> dt.date | None:
 
 def _number(value: Any) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
+
+
+def _show_tvmaze_url(show: dict[str, Any]) -> str | None:
+    url = show["schedule"].get("tvmaze_url")
+    return url if isinstance(url, str) and url.startswith("https://www.tvmaze.com/shows/") else None
 
 
 def _log_text(value: Any) -> str:
@@ -195,6 +205,8 @@ def plan_airing(doc: dict[str, Any], built: dict[str, str], *, months: int = WIN
                 season=season if numbered else None,
                 number=number if numbered else None,
                 listed=listed.get(show["id"], 0),
+                show_id=show["id"],
+                tvmaze_url=_show_tvmaze_url(show),
             )
         )
     for items in groups.values():
@@ -255,8 +267,12 @@ def render_airing(
     built: dict[str, str],
     app_store_live: bool = False,
     plan: Plan | None = None,
+    calendar_url: str | None = None,
 ) -> str:
-    """The page, from ``plan`` (``plan_airing`` when not given)."""
+    """The page, from ``plan`` (``plan_airing`` when not given).
+    ``calendar_url`` adds the section that offers the calendar file
+    (airing_calendar.py, only when its switch is "open"); None leaves the
+    page as it was."""
     plan = plan or plan_airing(doc, built)
     canonical = f"{base_url}/airing/"
     crumbs = [(SITE_NAME, f"{base_url}/"), ("Airing now", canonical)]
@@ -285,4 +301,12 @@ def render_airing(
         end_text=us_date(plan.end),
         through=month_year(plan.end),
         tvmaze_url=tvmaze["url"],
+        calendar_url=calendar_url,
+        webcal_url=_webcal(calendar_url) if calendar_url else None,
     )
+
+
+def _webcal(url: str) -> str:
+    """The same address with the webcal scheme, which opens the subscribe
+    dialog in Apple's Calendar and in most other calendar apps."""
+    return "webcal://" + url.split("://", 1)[1]

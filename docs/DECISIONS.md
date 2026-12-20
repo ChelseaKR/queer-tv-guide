@@ -2376,3 +2376,59 @@ No title, description, heading or URL changes.
 **Reversible.** Yes: set the price in App Store Connect, then the same
 constants.
 
+
+## 0077 — The airing-now dates as a calendar file, behind a switch that is off (2026-12-19)
+
+**Status: proposed (agent, 2026-12-19). The switch is off, so nothing
+changes on the live site until the owner moves it. It changes no show page,
+and with the switch off or held no byte of any page changes, so it keeps
+the 2026-11-22 hold on page changes.**
+
+**Why.** Search traffic has been near zero since 2026-11-13, so a page that
+waits to be found earns little. A calendar subscription comes back on its
+own: once someone subscribes, every season premiere on `/airing/` shows up
+in their calendar app, and each event links to the show page, which offers
+the app. The app sells reminders for shows someone starred; the calendar is
+the free taste of that for every queer show at once.
+
+**Decision.** `airing_calendar.py` writes `airing/queer-tv.ics` from the
+airing page's own plan (`airing_page.plan_airing`), inside
+`show_pages.render_site`, so the file and the page list the same shows in
+the same window under the same on-air rule. One all-day event per show:
+its TVmaze next episode, as "Title: season S premiere" or "Title: new
+episode (season S, episode E)". Soaps and telenovelas are left out (they
+air most weekdays). Each event names the network, LezWatch.TV's count of
+queer characters and the show page (or LezWatch.TV's page when none is
+built), and credits TVmaze with a link to the show's TVmaze page and the
+CC BY-SA 4.0 license, which the file carries as a whole, like the
+snapshot. DTSTAMP is the snapshot's time and each UID is the show and the
+date, so a rebuild of the same data is the same bytes and a calendar app
+updates an event instead of copying it.
+
+**The switch, `airing_calendar.MODE`.**
+
+- `off` (default): no file; every page is byte for byte as before.
+- `held`: the file is published at `https://queerframe.app/airing/queer-tv.ics`
+  and nothing links to it, so the owner can subscribe on a phone and look
+  first. Every page is still byte for byte as before.
+- `open`: the airing page gets one section, "Put these dates in your
+  calendar", with a `webcal://` subscribe link and the plain address.
+
+**What it never says.** No episode name, no character, so no character's
+years, no trope, nothing about deaths, and never TVmaze's episode page
+(its address carries the episode name). A test swaps every death record
+and asserts no byte changes; negative controls plant each spoiler and an
+episode address and assert the check catches them.
+
+**Absence.** A build with no TVmaze schedules has no event, and the
+calendar's description says the dates are missing from this build and that
+this does not mean no show is coming back. A missing network or season and
+episode number shortens the event; nothing is printed as a placeholder.
+
+**Privacy.** The file runs nothing and loads nothing. A calendar app
+fetches it from the same host as every page, every few hours; GitHub Pages
+sees that request as it sees a page view. The privacy page is not changed
+here; whether it should name the calendar is the owner's call.
+
+**Reversible.** Yes: set `MODE` back to `off`. A subscriber's calendar then
+keeps its last copy until the app notices the file is gone.

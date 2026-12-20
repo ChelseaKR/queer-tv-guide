@@ -52,6 +52,11 @@
 </ul>
 {%- endif %}
 <p class="small">Shows TVmaze lists no date for are not here. That does not mean they are not coming back. Dates are the first broadcast in the show's home country, as TVmaze lists them, and can change; this page is rebuilt every night.</p>
+{%- if calendar_url %}
+<h2 id="calendar">Put these dates in your calendar</h2>
+<p><a href="{{ webcal_url }}">Subscribe to these dates</a> and each season premiere and new episode on this page shows up as an all-day event in your calendar app. Soaps and telenovelas are left out. The file is rebuilt every night, and your calendar app checks it again from time to time, so a date TVmaze changes is changed in your calendar too.</p>
+<p class="small">If the link does not open your calendar app, add a calendar by URL and paste this address: <a href="{{ calendar_url }}">{{ calendar_url }}</a>. Like this page, the events name no episode and no character, and say nothing about who dies.</p>
+{%- endif %}
 <h2 id="reminders">Get a reminder when it airs</h2>
 {% if app_store_url %}
 {{ app_store_block|safe }}

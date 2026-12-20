@@ -7,7 +7,8 @@ Built from the same snapshot the app reads (DECISIONS 0019), on this command:
 
 It writes ``shows/index.html``, ``shows/<slug>/index.html`` for each chosen
 show, ``airing/index.html`` (airing_page.py, DECISIONS 0033), ``sitemap.xml``
-and ``robots.txt`` into OUT_DIR. Nothing else, and no
+and ``robots.txt`` into OUT_DIR, plus ``airing/queer-tv.ics`` when its switch
+is not off (airing_calendar.py, DECISIONS 0077). Nothing else, and no
 page reads anything but the snapshot. Every file is rendered before the
 first is written, so a build that fails leaves OUT_DIR as it was.
 
@@ -2106,9 +2107,13 @@ def render_site(
     limit: int = DEFAULT_LIMIT,
     pinned: list[Pin] | None = None,
     airing: bool = True,
+    calendar: str | None = None,
 ) -> dict[str, str]:
     """Every file of the site, as ``{relative path: text}``; writes nothing.
-    ``airing`` builds the airing-now page (DECISIONS 0033) and links to it."""
+    ``airing`` builds the airing-now page (DECISIONS 0033) and links to it.
+    ``calendar`` is the airing calendar file's mode, "off", "held" or "open"
+    (airing_calendar.py, DECISIONS 0077; None means ``airing_calendar.MODE``);
+    it is built only with the airing page."""
     base = _clean_base_url(base_url)
     if not isinstance(doc, dict):
         raise ShowPagesError("the snapshot file is not a JSON object")
@@ -2131,14 +2136,20 @@ def render_site(
     }
     if airing:
         # Imported here: airing_page builds on this module's helpers.
-        from qtv_pipeline import airing_page
+        from qtv_pipeline import airing_calendar, airing_page
 
+        built = {s["id"]: f"{base}/shows/{s['slug']}/" for s in shows}
+        mode = airing_calendar.MODE if calendar is None else calendar
+        ics, ics_url = airing_calendar.build(doc, base_url=base, built=built, mode=mode)
         files[AIRING_PATH] = airing_page.render_airing(
             doc,
             base_url=base,
-            built={s["id"]: f"{base}/shows/{s['slug']}/" for s in shows},
+            built=built,
             app_store_live=app_store_live,
+            calendar_url=ics_url,
         )
+        if ics is not None:
+            files[airing_calendar.CALENDAR_PATH] = ics
     index = cast_index(doc)
     for i, show in enumerate(shows):
         # Decoded on disk, encoded in every URL (``slug_dir``). _drop_bad_slugs
@@ -2245,11 +2256,12 @@ def main(argv: list[str]) -> int:
         f"show_pages: {len(shows) - held} show pages in the sitemap, "
         f"{held} held back with {ROBOTS_HOLD} (DECISIONS 0028)"
     )
-    from qtv_pipeline import airing_page
+    from qtv_pipeline import airing_calendar, airing_page
 
     built = {s["id"]: f"/shows/{s['slug']}/" for s in shows}
     for line in airing_page.plan_airing(doc, built).notes:
         print(line)
+    print(f"airing calendar: {airing_calendar.MODE} (DECISIONS 0077)")
     print(f"show_pages: wrote {len(files)} files to {args.out_dir}")
     return 0
 

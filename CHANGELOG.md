@@ -20,6 +20,13 @@ snapshot, would notice.
 
 ### Added
 
+- Website, behind a switch that is off: the airing-now page's season
+  premieres and new episodes as a calendar file to subscribe to,
+  `/airing/queer-tv.ics` (DECISIONS 0077, proposed). Held, the file is
+  published with no link to it; open, the airing page offers it. It names
+  no episode, character or trope and says nothing about deaths. Off, the
+  site is unchanged, byte for byte.
+
 - Website: while the app is on the App Store, `/llms.txt` (the file written
   for AI assistants) no longer says the app will be linked "once it is on
   the App Store". It links the app, with the price and the rounded show
